@@ -695,9 +695,10 @@ const RACK_DEFAULT_EQUIP=[
   {name:'Empilhadeira patolada 1,2 t – 5,4 m (exemplo)',type:'Empilhadeira patolada',cc:600,table:[[3000,1200],[4500,1000],[5400,800]]},
   {name:'Trilateral 1,5 t – 12,0 m (exemplo)',type:'Trilateral',cc:600,table:[[8000,1500],[10000,1350],[12000,1100]]}
 ];
-const RACK_DEFAULT_LEVELS=[{h:0,cap:''},{h:1800,cap:2000},{h:3600,cap:2000},{h:5400,cap:2000},{h:7200,cap:2000},{h:9000,cap:2000}];
+const RACK_OLD_DEFAULT_LEVELS=[{h:0,cap:''},{h:1800,cap:2000},{h:3600,cap:2000},{h:5400,cap:2000},{h:7200,cap:2000},{h:9000,cap:2000}];
+const RACK_DEFAULT_LEVELS=[{h:0,cap:''},{h:1800,cap:2000},{h:3600,cap:2000},{h:5400,cap:2000},{h:7200,cap:2000},{h:9000,cap:2000},{h:10800,cap:2000}];
 let rackState=null,rackEditing=-1;
-function rackLoad(){try{const s=JSON.parse(localStorage.getItem(RACK_KEY)||'null');if(s&&Array.isArray(s.equip)&&Array.isArray(s.levels)){rackState=s;return}}catch(e){}rackState={equip:clone(RACK_DEFAULT_EQUIP),levels:clone(RACK_DEFAULT_LEVELS),inputs:{equip:0,weight:'',pallets:2,clearance:150,loadCenter:600}}}
+function rackLoad(){try{const s=JSON.parse(localStorage.getItem(RACK_KEY)||'null');if(s&&Array.isArray(s.equip)&&Array.isArray(s.levels)){if(JSON.stringify(s.levels)===JSON.stringify(RACK_OLD_DEFAULT_LEVELS))s.levels=clone(RACK_DEFAULT_LEVELS);rackState=s;return}}catch(e){}rackState={equip:clone(RACK_DEFAULT_EQUIP),levels:clone(RACK_DEFAULT_LEVELS),inputs:{equip:0,weight:'',pallets:2,clearance:150,loadCenter:600}}}
 function rackSave(){try{localStorage.setItem(RACK_KEY,JSON.stringify(rackState))}catch(e){}}
 const rackNum=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
 const rackFmt=n=>Math.round(n).toLocaleString('pt-BR');
@@ -757,7 +758,7 @@ function rackSortLevels(){rackState.levels.sort((a,b)=>(rackNum(a.h)||0)-(rackNu
 function rackSetLevel(i,k,v){rackState.levels[i][k]=v===''?'':rackNum(v);rackSortLevels();rackSave();rackRenderLevels();rackRenderResult()}
 function rackAddLevel(){const last=rackState.levels[rackState.levels.length-1];rackState.levels.push({h:last?(rackNum(last.h)||0)+1500:0,cap:last&&last.cap!==''?last.cap:2000});rackSave();rackRenderLevels();rackRenderResult()}
 function rackRemoveLevel(i){rackState.levels.splice(i,1);rackSave();rackRenderLevels();rackRenderResult()}
-function rackGenerateLevels(){const n=parseInt(prompt('Quantidade de níveis (contando o piso):','6'));if(!(n>0&&n<=20))return;const step=rackNum(prompt('Distância entre vigas (mm):','1800'));if(!(step>0))return;const cap=rackNum(prompt('Capacidade do par de vigas (kg):','2000'));rackState.levels=Array.from({length:n},(_,i)=>({h:i*step,cap:i===0?'':(cap>0?cap:'')}));rackSave();rackRenderLevels();rackRenderResult()}
+function rackGenerateLevels(){const n=parseInt(prompt('Quantidade de níveis (contando o piso):','7'));if(!(n>0&&n<=20))return;const step=rackNum(prompt('Distância entre vigas (mm):','1800'));if(!(step>0))return;const cap=rackNum(prompt('Capacidade do par de vigas (kg):','2000'));rackState.levels=Array.from({length:n},(_,i)=>({h:i*step,cap:i===0?'':(cap>0?cap:'')}));rackSave();rackRenderLevels();rackRenderResult()}
 function rackRenderEquipList(){
   document.getElementById('rackEqList').innerHTML=rackState.equip.map((e,k)=>{const t=rackSortedTable(e);return `<div class="rack-eq-item"><div><strong>${esc(e.name)}</strong><span>${esc(e.type)} · CC ${e.cc} mm · ${t.map(r=>rackFmt(r[1])+' kg até '+rackM(r[0])).join(' · ')||'sem tabela'}</span></div><div class="acts"><button class="btn" onclick="rackEditEquip(${k})">Editar</button><button class="btn danger" onclick="rackDeleteEquip(${k})">Excluir</button></div></div>`}).join('')||'<p>Nenhum equipamento cadastrado.</p>';
 }
