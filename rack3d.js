@@ -132,7 +132,7 @@ function init() {
   function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
   // Pallet PBR 1,00 x 1,20 m (frente de 1,00 m), com carga em caixas
-  function pallet(x, y, z, loadH) {
+  function pallet(x, y, z, loadH, seed = 0) {
     const g = new THREE.Group();
     const W = 1.0, D = 1.2, deck = .022, block = .1;
     for (let i = 0; i < 7; i++) g.add(box(W, deck, .1, M.wood, 0, block + deck * 1.5 + deck / 2, -D / 2 + .05 + i * (D - .1) / 6));
@@ -144,7 +144,7 @@ function init() {
       const rows = Math.max(1, Math.round(loadH / .3)); const bh = loadH / rows;
       for (let r = 0; r < rows; r++) for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) {
         const b = box(W / 2 - .01, bh - .01, D / 3 - .01, M.box, -W / 4 + i * W / 2, baseH + bh * r + bh / 2, -D / 3 + j * D / 3);
-        b.rotation.y = (Math.random() - .5) * .02; g.add(b);
+        b.rotation.y = (((r * 7 + i * 3 + j * 5 + seed) % 11) / 11 - .5) * .02; g.add(b);
       }
       const wrap = new THREE.Mesh(new THREE.BoxGeometry(W + .01, loadH + .02, D + .01), M.wrap);
       wrap.position.set(0, baseH + loadH / 2, 0); g.add(wrap);
@@ -215,7 +215,7 @@ function init() {
         }
         for (let p = 0; p < P; p++) {
           const px = xl + gap + .5 + p * (1.0 + gap);
-          if (r.st === 'ok' || r.st === 'warn') rackGroup.add(pallet(px, baseY, 0, loadH));
+          if (r.st === 'ok' || r.st === 'warn') rackGroup.add(pallet(px, baseY, 0, loadH, i * 13 + k * 5 + p));
           else if (r.st === 'bad' || r.st === 'out') rackGroup.add(ghost(px, baseY, 0, loadH + .16, r.st));
           else rackGroup.add(pallet(px, baseY, 0, 0));
         }
@@ -252,8 +252,18 @@ function init() {
   function render() { renderer.render(scene, camera); }
   new ResizeObserver(resize).observe(host);
 
+  // Celular: o toque rola a página; o giro só liga ao tocar em "Girar 3D"
+  const coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches;
+  if (coarse) {
+    controls.enabled = false; renderer.domElement.style.touchAction = 'auto';
+    const t = document.createElement('button'); t.type = 'button'; t.className = 'btn rack-3d-reset'; t.style.right = 'auto'; t.style.left = '10px'; t.textContent = 'Girar 3D';
+    t.onclick = () => { controls.enabled = !controls.enabled; renderer.domElement.style.touchAction = controls.enabled ? 'none' : 'auto'; t.textContent = controls.enabled ? 'Parar giro' : 'Girar 3D'; };
+    host.appendChild(t);
+  }
+  let pending = null;
+  function schedule(d) { const first = !pending; pending = d; if (first) requestAnimationFrame(() => { const x = pending; pending = null; build(x); }); }
   window.rack3dView = {
-    update: build,
+    update: schedule,
     resetView() { firstFrame = true; if (window.__rackLast) build(window.__rackLast); }
   };
   host.classList.add('ready');
