@@ -282,7 +282,7 @@ html[data-theme="light"] .topbar{background:rgba(244,247,251,.88)}
             <div class="rack-3d" id="rack3d"><span class="rack-3d-help">Arraste para girar · role/pinça para zoom · botão direito para mover</span><button class="btn rack-3d-reset" type="button" onclick="window.rack3dView&&window.rack3dView.resetView()">Centralizar</button></div>
             <div id="rackVisualWrap" style="max-width:240px"><div class="rack-visual" id="rackVisual"></div><div class="rack-floor"></div></div>
             <div>
-              <div class="table-wrap"><table class="table"><thead><tr><th>Nível</th><th>Altura viga</th><th>Elevação</th><th>Cap. equip.</th><th>Margem</th><th>Viga</th><th>Status</th></tr></thead><tbody id="rackTable"></tbody></table></div>
+              <div class="table-wrap"><table class="table"><thead><tr><th>Nível</th><th>Altura viga</th><th>Elevação</th><th>Cap. máquina</th><th>Viga (par)</th><th>Máx. por pallet</th><th>Carga no nível</th><th>Margem</th><th>Status</th></tr></thead><tbody id="rackTable"></tbody></table></div>
             </div>
           </div>
         </div>
@@ -419,50 +419,57 @@ function rackCapAt(eq,lift){const t=rackSortedTable(eq);for(const r of t){if(lif
 function rackEvaluate(eq,inp){
   const w=rackNum(inp.weight),pal=Math.max(1,Math.floor(rackNum(inp.pallets)||1)),clr=Math.max(0,rackNum(inp.clearance)||0),lc=rackNum(inp.loadCenter);
   const ccF=(eq&&lc>0&&eq.cc>0)?Math.min(1,eq.cc/lc):1;
+  const hasW=isFinite(w)&&w>0;
   const levels=rackState.levels.map((l,i)=>({idx:i+1,h:rackNum(l.h)||0,beamCap:rackNum(l.cap)})).sort((a,b)=>a.h-b.h).map((l,i)=>({...l,idx:i+1}));
   let maxOk=0,broken=false;
   const rows=levels.map(l=>{
     const lift=l.h+clr;const raw=eq?rackCapAt(eq,lift):null;const cap=raw==null?null:raw*ccF;
-    const beamLoad=isFinite(w)?w*pal:NaN;const beamOk=!(l.beamCap>0)||!(beamLoad>l.beamCap);
-    let st,label;
-    if(cap==null){st='out';label='Fora de alcance'}
-    else if(!isFinite(w)||w<=0){st='none';label='Informe o peso'}
-    else if(w>cap){st='bad';label='Acima da capacidade'}
-    else if(!beamOk){st='bad';label='Viga excedida'}
-    else if((cap-w)/cap<0.10){st='warn';label='OK – no limite'}
-    else{st='ok';label='OK'}
+    const hasBeam=l.beamCap>0;const beamPer=hasBeam?l.beamCap/pal:null;
+    // Peso máximo por pallet neste nível = menor entre máquina e viga (por pallet)
+    const lim=[cap,beamPer].filter(x=>x!=null&&isFinite(x));const maxPallet=(eq&&cap==null)?null:(lim.length?Math.min(...lim):null);
+    const beamLoad=hasW?w*pal:NaN;
+    let st,label,margin=null;
+    if(eq&&cap==null){st='out';label='Fora de alcance'}
+    else if(!hasW){st='none';label='Informe o peso'}
+    else if(eq&&w>cap){st='bad';label='Acima da capacidade'}
+    else if(hasBeam&&beamLoad>l.beamCap){st='bad';label='Viga excedida'}
+    else{
+      const ms=[];if(eq)ms.push((cap-w)/cap);if(hasBeam)ms.push((l.beamCap-beamLoad)/l.beamCap);
+      margin=ms.length?Math.min(...ms):null;
+      if(margin==null){st='ok';label='OK – piso'}else if(margin<0.10){st='warn';label='OK – no limite'}else{st='ok';label='OK'}
+    }
     const pass=st==='ok'||st==='warn';
     if(pass&&!broken)maxOk=l.idx;else broken=true;
-    return {...l,lift,cap,beamLoad,beamOk,st,label,margin:cap!=null&&isFinite(w)&&w>0?(cap-w)/cap:null};
+    return {...l,lift,cap,beamPer,maxPallet,beamLoad,st,label,margin};
   });
-  return {rows,maxOk,ccF,w};
+  return {rows,maxOk,ccF,w,pal};
 }
 function rackBadge(st,label){const cls={ok:'b-done',warn:'b-soon',bad:'b-overdue',out:'b-none',none:'b-none'}[st];return `<span class="badge ${cls}">${esc(label)}</span>`}
-function rackReadInputs(){const i=rackState.inputs;i.equip=parseInt(document.getElementById('rackEquip').value)||0;i.weight=document.getElementById('rackWeight').value;i.pallets=document.getElementById('rackPallets').value;i.clearance=document.getElementById('rackClearance').value;i.loadCenter=document.getElementById('rackLoadCenter').value;rackSave();rackRenderResult()}
+function rackReadInputs(){const i=rackState.inputs;{const x=parseInt(document.getElementById('rackEquip').value);i.equip=isNaN(x)?0:x}i.weight=document.getElementById('rackWeight').value;i.pallets=document.getElementById('rackPallets').value;i.clearance=document.getElementById('rackClearance').value;i.loadCenter=document.getElementById('rackLoadCenter').value;rackSave();rackRenderResult()}
 function renderRack(){
   if(!rackState)rackLoad();const i=rackState.inputs;
-  if(i.equip>=rackState.equip.length)i.equip=0;
-  document.getElementById('rackEquip').innerHTML=rackState.equip.map((e,k)=>`<option value="${k}">${esc(e.name)}</option>`).join('');
+  if(i.equip>=rackState.equip.length)i.equip=rackState.equip.length?0:-1;
+  document.getElementById('rackEquip').innerHTML='<option value="-1">Sem equipamento — só o porta-pallet</option>'+rackState.equip.map((e,k)=>`<option value="${k}">${esc(e.name)}</option>`).join('');
   document.getElementById('rackEquip').value=String(i.equip);
   document.getElementById('rackWeight').value=i.weight;document.getElementById('rackPallets').value=i.pallets;document.getElementById('rackClearance').value=i.clearance;document.getElementById('rackLoadCenter').value=i.loadCenter;
   rackRenderLevels();rackRenderEquipList();rackRenderResult();
 }
 function rackRenderResult(){
-  const eq=rackState.equip[rackState.inputs.equip];const ev=rackEvaluate(eq,rackState.inputs);
-  document.getElementById('rackResultSub').textContent=eq?`${eq.name} · elevação máx. ${rackM(rackMaxLift(eq))} · CC placa ${eq.cc} mm`:'Cadastre um equipamento';
+  const eq=rackState.inputs.equip>=0?rackState.equip[rackState.inputs.equip]:null;const ev=rackEvaluate(eq,rackState.inputs);
+  document.getElementById('rackResultSub').textContent=eq?`${eq.name} · elevação máx. ${rackM(rackMaxLift(eq))} · CC placa ${eq.cc} mm`:'Sem equipamento — verificando só a capacidade das vigas do porta-pallet';
   const v=document.getElementById('rackVerdict');
-  if(!eq){v.className='rack-verdict';v.innerHTML='<small>Resultado</small><strong>—</strong><span>Nenhum equipamento cadastrado.</span>'}
-  else if(!(ev.w>0)){v.className='rack-verdict';v.innerHTML='<small>Resultado</small><strong>Informe o peso</strong><span>Digite o peso do pallet para ver o nível máximo.</span>'}
-  else if(ev.maxOk===0){v.className='rack-verdict bad';v.innerHTML=`<small>Resultado para ${rackFmt(ev.w)} kg</small><strong>Não armazenar</strong><span>Nenhum nível atende com este equipamento/porta-pallet.</span>`}
-  else{const r=ev.rows[ev.maxOk-1];const all=ev.maxOk===ev.rows.length;v.className='rack-verdict ok';v.innerHTML=`<small>Resultado para ${rackFmt(ev.w)} kg</small><strong>Até o nível ${ev.maxOk}</strong><span>Viga a ${rackM(r.h)} · capacidade no ponto ${rackFmt(r.cap)} kg${all?' · todos os níveis liberados':''}${ev.ccF<1?` · capacidade reduzida em ${Math.round((1-ev.ccF)*100)}% pelo centro de carga`:''}</span>`}
+  if(!(ev.w>0)){v.className='rack-verdict';v.innerHTML='<small>Resultado</small><strong>Informe o peso</strong><span>Digite o peso do pallet para ver o nível máximo. A tabela abaixo já mostra o peso máximo por pallet em cada nível.</span>'}
+  else if(ev.maxOk===0){v.className='rack-verdict bad';v.innerHTML=`<small>Resultado para ${rackFmt(ev.w)} kg</small><strong>Não armazenar</strong><span>Nenhum nível atende com ${eq?'este equipamento/porta-pallet':'as vigas deste porta-pallet'}.</span>`}
+  else{const r=ev.rows[ev.maxOk-1];const all=ev.maxOk===ev.rows.length;v.className='rack-verdict ok';v.innerHTML=`<small>Resultado para ${rackFmt(ev.w)} kg · ${ev.pal} pallet${ev.pal>1?'s':''} por nível</small><strong>Até o nível ${ev.maxOk}</strong><span>Viga a ${rackM(r.h)} · carga no nível ${rackFmt(ev.w*ev.pal)} kg${r.maxPallet!=null?' · máx. '+rackFmt(r.maxPallet)+' kg por pallet neste nível':''}${all?' · todos os níveis liberados':''}${ev.ccF<1?` · capacidade da máquina reduzida em ${Math.round((1-ev.ccF)*100)}% pelo centro de carga`:''}</span>`}
+  if(!eq)v.insertAdjacentHTML('beforeend','<div class="rack-flag pend">⚠ Sem equipamento: só a capacidade das vigas foi verificada. Confira se a máquina alcança a altura e levanta esse peso.</div>');
   if(eq){const o=rackOrigin(eq);const flag=o==='conferido'?`<div class="rack-flag conf">✔ Conferido com a placa${eq.conferidoEm?' em '+esc(rackDate(eq.conferidoEm)):''}${eq.ident?' · '+esc(eq.ident):''}</div>`:o==='pendente'?'<div class="rack-flag pend">⚠ Dados ainda não conferidos com a placa da máquina</div>':'<div class="rack-flag ex">⛔ DADOS DE EXEMPLO — não usar na operação</div>';
     let note='';if(ev.ccF<1&&ev.w>0){const hi=/retr|trilat/i.test(eq.type);note=`<div class="rack-note">${hi?'<b>Atenção:</b> em retrátil/trilateral e em grandes alturas a redução pelo centro de carga é só uma estimativa. Use a curva do fabricante para '+esc(String(rackState.inputs.loadCenter))+' mm.':'Redução pelo centro de carga estimada pela fórmula proporcional (ver Fontes e método); confirme no diagrama do fabricante.'}</div>`}
     v.insertAdjacentHTML('beforeend',flag+note)}
   const pal=Math.max(1,Math.min(4,Math.floor(rackNum(rackState.inputs.pallets)||1)));
-  window.__rackLast={rows:ev.rows.map(r=>({idx:r.idx,h:r.h,st:r.st,label:r.label})),pallets:Math.max(1,Math.floor(rackNum(rackState.inputs.pallets)||1)),maxOk:ev.w>0?ev.maxOk:0};
+  window.__rackLast={rows:ev.rows.map(r=>({idx:r.idx,h:r.h,st:r.st,label:r.label,maxTxt:r.maxPallet!=null?'máx '+rackFmt(r.maxPallet)+' kg/pallet':''})),pallets:Math.max(1,Math.floor(rackNum(rackState.inputs.pallets)||1)),maxOk:ev.w>0?ev.maxOk:0};
   if(window.rack3dView)window.rack3dView.update(window.__rackLast);
   document.getElementById('rackVisual').innerHTML=ev.rows.slice().reverse().map(r=>`<div class="rack-cell ${r.st}"><div class="pl">${'<i></i>'.repeat(pal)}</div><b>N${r.idx}</b><em>${rackM(r.h)}</em></div>`).join('');
-  document.getElementById('rackTable').innerHTML=ev.rows.map(r=>`<tr><td><b>${r.idx}</b></td><td>${rackM(r.h)}</td><td>${rackM(r.lift)}</td><td>${r.cap==null?'—':rackFmt(r.cap)+' kg'}</td><td>${r.margin==null?'—':Math.round(r.margin*100)+'%'}</td><td>${r.beamCap>0?(isFinite(r.beamLoad)&&r.beamLoad>0?rackFmt(r.beamLoad)+' / ':'')+rackFmt(r.beamCap)+' kg':'piso'}</td><td>${rackBadge(r.st,r.label)}</td></tr>`).join('')||'<tr><td colspan="7">Cadastre os níveis do porta-pallet.</td></tr>';
+  document.getElementById('rackTable').innerHTML=ev.rows.map(r=>`<tr><td><b>${r.idx}</b></td><td>${rackM(r.h)}</td><td>${eq?rackM(r.lift):'—'}</td><td>${!eq?'<span class="rack-hint">sem equip.</span>':r.cap==null?'fora de alcance':rackFmt(r.cap)+' kg'}</td><td>${r.beamCap>0?rackFmt(r.beamCap)+' kg':'piso'}</td><td><b>${r.maxPallet!=null?rackFmt(r.maxPallet)+' kg':(r.st==='out'?'—':'sem limite informado')}</b></td><td>${isFinite(r.beamLoad)&&r.beamLoad>0?rackFmt(r.beamLoad)+' kg':'—'}</td><td>${r.margin==null?'—':Math.round(r.margin*100)+'%'}</td><td>${rackBadge(r.st,r.label)}</td></tr>`).join('')||'<tr><td colspan="9">Cadastre os níveis do porta-pallet.</td></tr>';
   document.getElementById('rackCompare').innerHTML=rackState.equip.map((e,k)=>{const x=rackEvaluate(e,rackState.inputs);const nominal=rackSortedTable(e)[0];const r=x.maxOk?x.rows[x.maxOk-1]:null;const lvl=!(x.w>0)?'—':(x.maxOk?`<span class="badge b-done">Nível ${x.maxOk}</span>`:'<span class="badge b-overdue">Não atende</span>');return `<tr${k===rackState.inputs.equip?' style="font-weight:800"':''}><td>${esc(e.name)}</td><td><span class="rack-tag">${esc(e.type)}</span></td><td>${rackM(rackMaxLift(e))}</td><td>${nominal?rackFmt(nominal[1])+' kg @ '+e.cc+' mm':'—'}</td><td>${lvl}</td><td>${r&&x.w>0?rackM(r.h):'—'}</td></tr>`}).join('');
 }
 function rackRenderLevels(){

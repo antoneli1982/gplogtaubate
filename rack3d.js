@@ -118,16 +118,16 @@ function init() {
 
   // Etiqueta de nível (placa na longarina)
   const STC = { ok: ['#16a34a', '#ffffff'], warn: ['#d97706', '#ffffff'], bad: ['#dc2626', '#ffffff'], out: ['#475569', '#e2e8f0'], none: ['#334155', '#e2e8f0'] };
-  function label(text, sub, st, isMax) {
-    const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+  function label(text, sub, st, isMax, sub2) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 200;
     const g = c.getContext('2d'); const [bg, fg] = STC[st] || STC.none;
-    g.fillStyle = bg; roundRect(g, 4, 4, 504, 152, 26); g.fill();
-    if (isMax) { g.strokeStyle = '#ffffff'; g.lineWidth = 8; roundRect(g, 10, 10, 492, 140, 22); g.stroke(); }
+    g.fillStyle = bg; roundRect(g, 4, 4, 504, 192, 26); g.fill();
+    if (isMax) { g.strokeStyle = '#ffffff'; g.lineWidth = 8; roundRect(g, 10, 10, 492, 180, 22); g.stroke(); }
     g.fillStyle = fg; g.font = '800 62px Inter, system-ui, sans-serif'; g.fillText(text, 28, 76);
-    g.font = '600 40px Inter, system-ui, sans-serif'; g.fillText(sub, 28, 132);
+    g.font = '600 36px Inter, system-ui, sans-serif'; const lines = [sub, sub2].filter(Boolean); lines.forEach((t, n) => g.fillText(t, 28, 126 + n * 44, 460));
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.SpriteMaterial({ map: t, depthTest: true }); mat.userData.own = true;
-    const s = new THREE.Sprite(mat); s.scale.set(2.3, .72, 1); return s;
+    const s = new THREE.Sprite(mat); s.scale.set(2.3, .9, 1); return s;
   }
   function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
@@ -220,7 +220,7 @@ function init() {
           else rackGroup.add(pallet(px, baseY, 0, 0));
         }
       }
-      const s = label(`N${r.idx} · ${(r.h / 1000).toFixed(2).replace('.', ',')} m`, r.label + (r.idx === data.maxOk ? ' · MÁX' : ''), r.st, r.idx === data.maxOk);
+      const s = label(`N${r.idx} · ${(r.h / 1000).toFixed(2).replace('.', ',')} m`, (r.st === 'none' || r.st === 'out' ? '' : r.label + (r.idx === data.maxOk ? ' · MÁX' : '')), r.st, r.idx === data.maxOk, r.maxTxt || (r.st === 'out' ? 'Fora de alcance' : ''));
       s.position.set(x0 - 1.35, baseY + .45, zF + .1);
       rackGroup.add(s);
     });
