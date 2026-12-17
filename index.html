@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="app.css?v=20261217.3">
 <script>try{if(localStorage.getItem('actionflow_theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 <script src="engine.js?v=20261217.3" defer></script>
-<script src="app.js?v=20261217.3" defer></script>
+<script src="app.js?v=20261217.4" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -107,7 +107,7 @@
         <article class="memory-card"><h3>3. Capacidade residual da máquina</h3><div class="formula">C<sub>máq</sub> = capacidade da faixa que contém H e corresponde ao CC horizontal</div><p>Usa somente uma faixa inclusiva de altura da placa da mesma configuração. O centro vertical deve estar dentro da condição documentada. Não interpola, extrapola, corrige por regra de três ou assume um centro de carga padrão.</p></article>
         <article class="memory-card"><h3>4. Carga do nível</h3><div class="formula">S = soma dos pesos atuais do nível<br>A = n × P<br>S<sub>final</sub> = S + A</div><p>n = quantidade de paletes a adicionar no mesmo nível. Cada posição é informada separadamente. O motor compara S<sub>final</sub> com o limite total do nível e cada massa individual com o limite por posição.</p></article>
         <article class="memory-card"><h3>5. Saldo do módulo ou piso</h3><div class="formula">R = C<sub>global</sub> − T</div><p>Para longarinas, T é a soma informada de todas as posições elevadas do módulo e C<sub>global</sub> é o limite estrutural. Para piso, usa apenas a ocupação direta e seu limite próprio. A engenharia deve definir limites coerentes entre si, inclusive bases, rodas e módulos vizinhos.</p></article>
-        <article class="memory-card"><h3>6. Limite calculado por palete</h3><div class="formula">C = mín [ C<sub>máq</sub>, C<sub>posição</sub>, (C<sub>nível</sub> − S) / n, R / n ]</div><p>O menor dos quatro limites controla o cenário. As parcelas divididas são arredondadas para baixo ao centésimo de kg; o resultado não é negativo. Só é exibido se todos os critérios estiverem atendidos para a carga e ocupação consultadas.</p></article>
+        <article class="memory-card"><h3>6. Limite calculado por palete</h3><div class="formula">C = mín [ C<sub>máq</sub>, C<sub>posição</sub>, (C<sub>nível</sub> − S) / n, R / n ]</div><p>O menor dos quatro limites controla o cenário. As parcelas divididas são arredondadas para baixo ao centésimo de kg; o resultado não é negativo. O resultado final só é exibido no exemplo fictício. Na consulta real, a memória mostra as parcelas disponíveis e não indica vaga nem limite final sem verificação do arranjo aprovado.</p></article>
       </div>
       <div class="memory-note"><b>Exemplo puramente didático</b><p>Para dois paletes, suponha capacidade residual de 1.300 kg, limite unitário de 1.000 kg, saldo do nível de 1.800 kg e saldo global de 3.000 kg. O menor valor entre 1.300, 1.000, 900 e 1.500 kg é <b>900 kg por palete</b>. Isso demonstra apenas a aritmética, não a capacidade de uma máquina ou estrutura real.</p></div>
     </div>
@@ -116,7 +116,7 @@
         <article class="memory-card"><h3>Dados pendentes</h3><p>Sem faixa aplicável, identificação, revisão, documentação, vínculo da configuração, pesos por posição ou confirmação da consulta, não há indicação de compatibilidade.</p></article>
         <article class="memory-card"><h3>Excesso de carga</h3><p>Bloqueio por capacidade residual, posição, nível ou total do módulo/piso, inclusive se alguma carga existente já exceder seu limite. Capacidade zero é uma restrição.</p></article>
         <article class="memory-card"><h3>Geometria e manobra</h3><p>Verifica vagas e padrão de apoio, largura, profundidade, altura e elevação. Se houver apoio acima, H + altura da carga deve ser menor que sua cota. Esta última é uma barreira adicional, não um cálculo de folga real.</p></article>
-        <article class="memory-card"><h3>Maior cota consultada</h3><p>O maior nível indicado é a maior cota entre as alternativas compatíveis; cada cenário é independente. Atualize a ocupação após cada operação. O 3D é apenas esquemático.</p></article>
+        <article class="memory-card"><h3>Maior cota consultada</h3><p>No exemplo fictício, o maior nível indicado é a maior cota entre as alternativas que passaram nas verificações numéricas. Cada cenário é independente. Atualize a ocupação após cada operação. O 3D é apenas esquemático.</p></article>
       </div>
       <div class="banner safety"><div><b>Limites do método</b><p>Não dimensiona perfis, ligações, chumbadores, fundações ou lajes; não verifica estabilidade, flambagem, fadiga, impactos, carga de incêndio ou interferências de forma completa. Não aplica um fator de segurança genérico: os limites admissíveis devem vir de projeto e placa aplicáveis. A validação técnica e operacional é obrigatória.</p></div></div>
     </div>
