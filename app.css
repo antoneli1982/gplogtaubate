@@ -174,3 +174,20 @@ html{font-size:16px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 /* Contraste e leitura em telas pequenas, sem reduzir a fonte dos campos. */
 @media(max-width:600px){.hint,small{font-size:.85rem}.result-metrics .metric span{font-size:.81rem}.result-metrics .metric b{font-size:1rem}.btn{min-height:48px}.info summary{min-height:35px;padding-block:4px}.check{font-size:.92rem}.page-head p,.panel-head p{font-size:.94rem}}
+/* Memória técnica: conteúdo legível, sem tabelas que exigem rolagem horizontal. */
+.header-actions{margin-top:0}
+.memory-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px;margin:16px 0}
+.memory-card{min-width:0;border:1px solid var(--line);background:var(--panel2);padding:16px;border-radius:12px;overflow-wrap:anywhere}
+.memory-card h3{margin-bottom:9px}
+.memory-card p{font-size:.96rem;line-height:1.65;margin:9px 0 0}
+.memory-card a{display:inline-block;margin-top:12px;font-weight:700}
+.formula{padding:11px 12px;background:var(--field);border-left:3px solid var(--blue);border-radius:5px;font-size:1.04rem;font-weight:700;line-height:1.55;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.memory-note{padding:15px;border-radius:10px;border:1px solid var(--line);background:var(--field);margin-top:15px}
+.memory-note p{margin:8px 0 0}
+.memory-selector{margin:18px 0}
+#memoryContext .metric b,#memoryCalculation .metric b{font-size:1rem;overflow-wrap:anywhere}
+#page-memoria .banner p{margin:8px 0 0}
+#page-memoria .sources{margin-bottom:22px}
+#page-memoria .sources span{font-size:.92rem}
+#memoryCalculation .result-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+@media(max-width:600px){.memory-grid{grid-template-columns:1fr;gap:10px}.memory-card{padding:13px}.header-actions{width:100%}.formula{font-size:1rem}.memory-selector{margin:12px 0}}

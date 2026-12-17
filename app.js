@@ -14,7 +14,7 @@ const fresh=()=>({version:2,mode:'real',machines:[],selectedMachine:'',facility:
 let real=fresh(),demo=null,state=real,editing=null,toastTimer,storageWarning='',lastEv=null,viewLoaded=false;
 const statusText={pending:'Pendente',blocked:'Bloqueado',demo:'Exemplo · dentro dos valores',compatible:'Compatível com os dados',neutral:'Sem avaliação'};
 const badge=(s,l)=>'<span class="badge '+esc(s)+'">'+esc(l||statusText[s]||s)+'</span>';
-const pages={consulta:'Consulta de carga',resultados:'Resultados por nível',equipamentos:'Empilhadeiras',estrutura:'Estrutura e piso',comparativo:'Comparativo',orientacoes:'Segurança e fontes'};
+const pages={consulta:'Consulta de carga',resultados:'Resultados por nível',equipamentos:'Empilhadeiras',estrutura:'Estrutura e piso',comparativo:'Comparativo',memoria:'Memória de cálculo',orientacoes:'Segurança'};
 let page='consulta',saveDisabled=false;
 function notify(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5500)}
 function showStorage(t){storageWarning=t;$('storageAlert').textContent=t;$('storageAlert').hidden=!t}
@@ -217,6 +217,47 @@ function renderComparison(){
   return '<div class="dynamic-card"><div class="result-head"><h3>'+esc(m.name||'Sem nome')+'</h3>'+badge(example?'demo':ok?'neutral':'pending',example?'Curva fictícia':ok?'Curva conferida':'Pendente')+'</div><p class="hint">'+esc(m.serial||'Sem identificação')+' · CC '+esc(mm(cc))+'</p>'+(ok?'<div class="result-metrics">'+levels.map(l=>{const lift=E.mm(l.h,true)+h,r=E.capacity(m,lift,cc,vc);return metric((l.label||'Nível')+' · '+mm(lift)+' garfos',r.cap!==null?kg(r.cap/100):(r.blocked?'Fora de alcance':'Sem faixa'));}).join('')+'</div>':'<p class="hint">Capacidade indisponível até nova conferência.</p>')+'</div>';
  }).join('');
 }
+// Read-only technical explanation: show the actual evaluation, never authorize a new result.
+// All quotient calculations use the same integer hundredths of kg as the engine.
+function renderMemory(){
+ const m=currentMachine(),f=state.facility,q=state.query,ev=E.evaluate(state,m);
+ const selector=$('memoryLevel'),previous=selector.value;
+ const label=v=>typeof v==='string'&&v.trim()?v:'Não informado';
+ const massKg=v=>{const x=E.mass(v,true);return x===null?null:x/100};
+ const show=(pairs)=>'<div class="result-metrics">'+pairs.map(([a,b])=>metric(a,b)).join('')+'</div>';
+ const mode=ev.demo?'SIMULAÇÃO FICTÍCIA · sem uso operacional':'Consulta técnica · documentos informados pelo usuário';
+ $('memoryContext').innerHTML='<div class="banner '+(ev.demo?'warning':'safety')+'"><div><b>'+esc(mode)+'</b><p>O registro de conferência local não comprova autenticidade do documento, assinatura ou ART.</p></div></div>'+
+ '<div class="memory-grid"><article class="memory-card"><div class="result-head"><h3>Documento da máquina</h3>'+badge(ev.demo?'demo':machineReady(m)?'neutral':'pending',ev.demo?'Fictício':machineReady(m)?'Conferência registrada':'Pendente')+'</div>'+show([['Máquina / modelo',label(m?.name)],['Frota / série',label(m?.serial)],['Configuração',label(m?.configuration)],['Placa / diagrama / revisão',label(m?.source)],['Conferente',label(m?.reviewer)],['Data',label(m?.date)]])+'</article>'+
+ '<article class="memory-card"><div class="result-head"><h3>Documentos da instalação</h3>'+badge(ev.demo?'demo':structureReady()?'neutral':'pending',ev.demo?'Fictício':structureReady()?'Conferência registrada':'Pendente')+'</div>'+show([['Módulo',label(f.address)],['Projeto / documento estrutural',label(f.rackDoc)],['Documento do piso e circulação',label(f.floorDoc)],['Conferente',label(f.reviewer)],['Data',label(f.date)],['Padrão de palete / apoio',label(f.palletType)]])+'</article></div>'+
+ show([['Peso bruto por palete informado',kg(massKg(q.weight))],['Quantidade proposta',fmt(E.positions(q.quantity))],['Centro horizontal',mm(E.mm(q.cc))],['Centro vertical',mm(E.mm(q.vertical))],['Altura da carga',mm(E.mm(q.height))],['Largura × profundidade',mm(E.mm(q.width))+' × '+mm(E.mm(q.depth))],['Confirmação da consulta',q.checked?'Registrada nesta sessão':'Pendente']]);
+ selector.innerHTML=ev.rows.length?ev.rows.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.label+' · '+mm(r.h)+' · '+statusText[r.status])+'</option>').join(''):'<option value="">Nenhum nível cadastrado</option>';
+ selector.disabled=!ev.rows.length;
+ const defaultId=ev.rows.some(r=>r.id===previous)?previous:ev.highest?.id??ev.rows[0]?.id??'';
+ selector.value=defaultId;
+ const r=ev.rows.find(x=>x.id===defaultId);
+ if(!r){$('memoryCalculation').innerHTML='<div class="memory-note"><b>Memória numérica indisponível</b><p>Cadastre o equipamento, o módulo e a carga para visualizar a memória de um nível.</p>'+listErrors(ev.pending)+'<div class="actions"><a class="btn secondary" href="#consulta">Abrir consulta</a></div></div>';return}
+ const l=state.levels.find(x=>x.id===r.id),floor=r.kind==='floor',n=E.positions(q.quantity),p=E.mass(q.weight),a=E.mm(f.allowance,true),occ=E.parseOccupancy(state.occupancy[r.id],E.positions(l.positions));
+ const h=r.h, cglobal=massKg(floor?f.floorCap:f.moduleCap);
+ const complete=state.levels.every(v=>E.parseOccupancy(state.occupancy[v.id],E.positions(v.positions))!==null);
+ const globalTotal=complete?(floor?ev.floor:ev.elevated):null;
+ const status='<div class="result-head"><h3>'+esc(r.label)+' · '+esc(mm(r.h))+' ('+(floor?'piso':'longarinas')+')</h3>'+badge(r.status)+'</div>';
+ const geometry=show([['Cota de apoio h',mm(h)],['Adicional a',mm(a)],['Elevação H',mm(r.lift)],['Elevação máxima do endereço',mm(E.mm(l.maxLift,true))],['Altura admissível da carga',mm(E.mm(l.maxH))],['Largura × profundidade admissíveis',mm(E.mm(l.maxW))+' × '+mm(E.mm(l.maxD))]]);
+ const occupancy=show([['Ocupação atual S',kg(r.total)],['Carga a adicionar A',kg(p!==null&&n!==null?p*n/100:null)],['Carga resultante S + A',kg(r.proposed)],['Limite por posição',kg(r.capUnit)],['Limite total do nível',kg(r.capLevel)],['Limite global cadastrado',kg(cglobal)],['Ocupação global T (completa)',kg(globalTotal)],['Posições consideradas',r.slots.length?r.slots.join(', '):'Não disponíveis']]);
+ let html=status+'<div class="memory-card"><h3>Elevação e geometria</h3>'+geometry+(r.lift!==null?'<div class="formula">H = '+esc(mm(h))+' + '+esc(mm(a))+' = '+esc(mm(r.lift))+'</div>':'')+'</div><div class="memory-card"><h3>Ocupação e limites cadastrados</h3>'+occupancy+(occ?'<p>Massas informadas por posição: '+esc(occ.map((v,i)=>(i+1)+': '+kg(v/100)).join('; '))+'</p>':'<p>Ocupação incompleta. Um campo em branco não é considerado posição vazia.</p>')+'</div>';
+ if(r.capCalculated!==null&&(r.status==='compatible'||r.status==='demo')){
+   const levelC=E.mass(l.levelCap,true);
+   const currentC=E.mass(r.total,true),remainingC=E.mass(r.capRemainingModule,true),machineC=E.mass(r.capMachine,true),unitC=E.mass(l.unitCap,true);
+   const candidates=[['Capacidade residual da máquina',machineC],['Limite por posição',unitC],['Saldo do nível por palete',Math.floor((levelC-currentC)/n)],['Saldo '+(floor?'do piso':'do módulo')+' por palete',Math.floor(remainingC/n)]];
+   const minimum=E.mass(r.capCalculated,true), controlling=candidates.filter(x=>x[1]===minimum).map(x=>x[0]).join('; ');
+   const band=E.parseBands(m.curve).find(b=>b.cc===E.mm(q.cc)&&b.from<=r.lift&&r.lift<=b.to);
+   html+='<div class="memory-card"><h3>Faixa de capacidade utilizada</h3>'+show([['Faixa de elevação',mm(band.from)+' a '+mm(band.to)],['Centro horizontal da faixa',mm(band.cc)],['Centro vertical máximo documentado',mm(E.mm(m.vertical))],['Capacidade residual Cmáq',kg(r.capMachine)]])+'</div>'+
+   '<div class="memory-card"><h3>Substituição numérica</h3><div class="formula">S final = '+esc(kg(r.total))+' + ('+esc(fmt(n))+' × '+esc(kg(p/100))+') = '+esc(kg(r.proposed))+'</div><div class="formula">Saldo do nível / n = ('+esc(kg(r.capLevel))+' − '+esc(kg(r.total))+') / '+esc(fmt(n))+' = '+esc(kg(candidates[2][1]/100))+'</div><div class="formula">Saldo '+(floor?'do piso':'do módulo')+' / n = ('+esc(kg(cglobal))+' − '+esc(kg(globalTotal))+') / '+esc(fmt(n))+' = '+esc(kg(candidates[3][1]/100))+'</div><p>Parcelas divididas arredondadas para baixo ao centésimo de kg.</p>'+show(candidates.map(([k,v])=>[k,kg(v/100)]))+'<div class="formula">C = mín [ '+esc(candidates.map(x=>fmt(x[1]/100)).join('; '))+' ] kg = '+esc(kg(r.capCalculated))+'</div><p><b>Critério limitante:</b> '+esc(controlling)+'.</p><p>'+esc(ev.demo?'Resultado fictício, exclusivamente didático.':'Limite calculado para a alternativa e a carga informadas; não autoriza movimentação.')+'</p></div>';
+ }else{
+   html+='<div class="banner '+(r.status==='blocked'?'safety':'warning')+'"><div><b>Limite calculado não disponível</b><p>O motor não apresenta capacidade final para esta alternativa enquanto houver bloqueios ou pendências.</p>'+listErrors(r.reasons)+'</div></div>';
+ }
+ $('memoryCalculation').innerHTML=html;
+}
+
 function refreshChecks(){renderSteps();renderStructureBadge();renderResults();renderComparison()}
 function navigate(name,focus=true){
  if(!pages[name])name='consulta';
@@ -225,7 +266,7 @@ function navigate(name,focus=true){
  for(const key of Object.keys(pages)){$('page-'+key).hidden=key!==name;const a=document.querySelector('nav [data-page="'+key+'"]');if(key===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
  $('breadcrumb').textContent=pages[name];
  document.querySelector('.sidebar').classList.remove('menu-open');$('menuToggle').setAttribute('aria-expanded','false');
- if(name==='consulta')renderQuery();if(name==='resultados')renderResults();if(name==='comparativo')renderComparison();if(name==='estrutura'){renderLinks();renderStructureBadge()}if(name==='orientacoes')renderHistory();
+ if(name==='consulta')renderQuery();if(name==='resultados')renderResults();if(name==='comparativo')renderComparison();if(name==='estrutura'){renderLinks();renderStructureBadge()}if(name==='orientacoes')renderHistory();if(name==='memoria')renderMemory();
  if(focus){window.scrollTo(0,0);$('title-'+name).focus({preventScroll:true})}
 }
 function legacyExists(){try{return !!localStorage.getItem(OLD)}catch(e){return false}}
@@ -248,6 +289,7 @@ function bind(){
  const theme=()=>{$('themeToggle').textContent=document.documentElement.dataset.theme==='light'?'Tema escuro':'Tema claro'};theme();
  $('themeToggle').addEventListener('click',()=>{const v=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=v;try{localStorage.setItem('actionflow_theme',v)}catch(e){}theme()});
  $('demoBtn').onclick=toggleDemo;
+ $('memoryLevel').onchange=()=>renderMemory();
  $('machineSelect').onchange=e=>{state.selectedMachine=state.machines.some(m=>m.id===e.target.value)?e.target.value:'';changed();renderQuery();renderMachineList();refreshChecks()};
  $('queryFields').oninput=e=>{if(!F.query.some(s=>s[0]===e.target.name))return;state.query[e.target.name]=e.target.value;changed();renderSteps()};
  $('occupancyFields').oninput=e=>{const id=e.target.dataset.occ,p=Number(e.target.dataset.pos);const l=state.levels.find(x=>x.id===id),count=l&&E.positions(l.positions);if(!count||p<0||p>=count)return;const vals=String(state.occupancy[id]??'').split(';');while(vals.length<count)vals.push('');vals[p]=e.target.value;state.occupancy[id]=vals.slice(0,count).join(';');changed();renderSteps()};
@@ -316,7 +358,7 @@ function bind(){
  };
  $('show3d').onclick=()=>{
   const open=$('visualWrap').hidden;$('visualWrap').hidden=!open;$('show3d').textContent=open?'Fechar vista 3D':'Abrir vista 3D';$('show3d').setAttribute('aria-expanded',String(open));
-  if(open){renderResults();if(!viewLoaded){viewLoaded=true;const script=document.createElement('script');script.type='module';script.src='rack3d.js?v=20261217.2';script.onerror=()=>{viewLoaded=false;notify('Visualização esquemática 2D disponível.');};document.body.appendChild(script)}else if(window.rack3dView)window.rack3dView.update(window.__rackLast)}
+  if(open){renderResults();if(!viewLoaded){viewLoaded=true;const script=document.createElement('script');script.type='module';script.src='rack3d.js?v=20261217.3';script.onerror=()=>{viewLoaded=false;notify('Visualização esquemática 2D disponível.');};document.body.appendChild(script)}else if(window.rack3dView)window.rack3dView.update(window.__rackLast)}
  };
  $('reset3d').onclick=()=>window.rack3dView?.resetView();
  for(const id of ['machineForm','structureFields','levelFields','queryFields','occupancyFields']) $(id).addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='date')$(id).oninput?.(e)});

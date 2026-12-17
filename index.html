@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#07182f">
 <title>MedePallet | Sesé</title>
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="app.css?v=20261217.2">
+<link rel="stylesheet" href="app.css?v=20261217.3">
 <script>try{if(localStorage.getItem('actionflow_theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
-<script src="engine.js?v=20261217.2" defer></script>
-<script src="app.js?v=20261217.2" defer></script>
+<script src="engine.js?v=20261217.3" defer></script>
+<script src="app.js?v=20261217.3" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -22,9 +22,10 @@
     <a href="#equipamentos" data-page="equipamentos"><span class="nav-icon">▣</span> Empilhadeiras</a>
     <a href="#estrutura" data-page="estrutura"><span class="nav-icon">▦</span> Estrutura e piso</a>
     <a href="#comparativo" data-page="comparativo"><span class="nav-icon">≡</span> Comparativo</a>
-    <a href="#orientacoes" data-page="orientacoes"><span class="nav-icon">ⓘ</span> Segurança e fontes</a>
+    <a href="#memoria" data-page="memoria"><span class="nav-icon">∑</span> Memória de cálculo</a>
+    <a href="#orientacoes" data-page="orientacoes"><span class="nav-icon">ⓘ</span> Segurança</a>
   </nav>
-  <div class="sidebar-foot"><span>Versão 2.0 · 17/12/2026</span><button class="btn secondary theme" id="themeToggle" type="button">Tema claro</button></div>
+  <div class="sidebar-foot"><span>Versão 2.1 · 17/12/2026</span><button class="btn secondary theme" id="themeToggle" type="button">Tema claro</button></div>
 </aside>
 <main id="main">
   <header class="topbar"><div class="breadcrumb" id="breadcrumb">Consulta de carga</div><span class="mode-pill" id="modePill">Consulta técnica</span></header>
@@ -55,7 +56,7 @@
     </div>
   </section>
   <section class="page" id="page-resultados" aria-labelledby="title-resultados" hidden>
-    <div class="page-head"><div><p class="eyebrow">RESULTADOS</p><h1 id="title-resultados" tabindex="-1">Consulta por nível</h1><p>As alternativas são avaliadas individualmente com a ocupação informada.</p></div><a href="#consulta" class="btn secondary">Revisar carga</a></div>
+    <div class="page-head"><div><p class="eyebrow">RESULTADOS</p><h1 id="title-resultados" tabindex="-1">Consulta por nível</h1><p>As alternativas são avaliadas individualmente com a ocupação informada.</p></div><div class="actions header-actions"><a href="#memoria" class="btn primary">Memória de cálculo</a><a href="#consulta" class="btn secondary">Revisar carga</a></div></div>
     <div id="resultSummary" class="result-summary" role="status"></div>
     <div id="resultTotals" class="stat-grid"></div>
     <div id="resultAlerts" class="stack"></div>
@@ -91,10 +92,63 @@
     <div class="page-head"><div><p class="eyebrow">COMPARATIVO</p><h1 id="title-comparativo" tabindex="-1">Capacidade residual por equipamento</h1><p>Consulta somente da máquina, para o mesmo centro de carga e as elevações informadas. Não indica liberação de posições.</p></div><a class="btn secondary" href="#consulta">Alterar carga</a></div>
     <div class="panel"><div id="comparison" class="stack"></div></div>
   </section>
+  <section class="page" id="page-memoria" aria-labelledby="title-memoria" hidden>
+    <div class="page-head"><div><p class="eyebrow">DOCUMENTAÇÃO TÉCNICA</p><h1 id="title-memoria" tabindex="-1">Memória de cálculo e fontes</h1><p>Entenda de onde vêm os limites, como são comparados e por que um nível é bloqueado.</p></div><a href="#resultados" class="btn secondary">Ver resultados</a></div>
+    <div class="panel"><h2>Memória da consulta atual</h2><p>Valores obtidos do mesmo motor de conferência, com os dados atuais do navegador. A consulta é recalculada ao abrir esta página; não é um laudo ou registro assinado.</p>
+      <div id="memoryContext" class="stack"></div>
+      <label for="memoryLevel" class="memory-selector">Nível para detalhar<select id="memoryLevel"></select></label>
+      <div id="memoryCalculation" class="stack" aria-live="polite"></div>
+    </div>
+    <div class="panel">
+      <h2>Como o cálculo funciona</h2><p>As fórmulas abaixo descrevem o motor da MedePallet, não um método de dimensionamento estrutural.</p>
+      <div class="memory-grid">
+        <article class="memory-card"><h3>1. Massa e unidades</h3><div class="formula">P = massa bruta da unidade (kg)</div><p>Inclui material, embalagem, palete e demais itens transportados. A massa deve ser medida ou comprovada. O motor usa centésimos de kg; dimensões e alturas são informadas em mm inteiros. Não é calculado peso a partir do volume.</p></article>
+        <article class="memory-card"><h3>2. Elevação necessária dos garfos</h3><div class="formula">H = h + a</div><p>h = cota do apoio; a = adicional de elevação documentado para a manobra. O motor confronta H com a faixa da máquina e o limite de elevação do endereço.</p></article>
+        <article class="memory-card"><h3>3. Capacidade residual da máquina</h3><div class="formula">C<sub>máq</sub> = capacidade da faixa que contém H e corresponde ao CC horizontal</div><p>Usa somente uma faixa inclusiva de altura da placa da mesma configuração. O centro vertical deve estar dentro da condição documentada. Não interpola, extrapola, corrige por regra de três ou assume um centro de carga padrão.</p></article>
+        <article class="memory-card"><h3>4. Carga do nível</h3><div class="formula">S = soma dos pesos atuais do nível<br>A = n × P<br>S<sub>final</sub> = S + A</div><p>n = quantidade de paletes a adicionar no mesmo nível. Cada posição é informada separadamente. O motor compara S<sub>final</sub> com o limite total do nível e cada massa individual com o limite por posição.</p></article>
+        <article class="memory-card"><h3>5. Saldo do módulo ou piso</h3><div class="formula">R = C<sub>global</sub> − T</div><p>Para longarinas, T é a soma informada de todas as posições elevadas do módulo e C<sub>global</sub> é o limite estrutural. Para piso, usa apenas a ocupação direta e seu limite próprio. A engenharia deve definir limites coerentes entre si, inclusive bases, rodas e módulos vizinhos.</p></article>
+        <article class="memory-card"><h3>6. Limite calculado por palete</h3><div class="formula">C = mín [ C<sub>máq</sub>, C<sub>posição</sub>, (C<sub>nível</sub> − S) / n, R / n ]</div><p>O menor dos quatro limites controla o cenário. As parcelas divididas são arredondadas para baixo ao centésimo de kg; o resultado não é negativo. Só é exibido se todos os critérios estiverem atendidos para a carga e ocupação consultadas.</p></article>
+      </div>
+      <div class="memory-note"><b>Exemplo puramente didático</b><p>Para dois paletes, suponha capacidade residual de 1.300 kg, limite unitário de 1.000 kg, saldo do nível de 1.800 kg e saldo global de 3.000 kg. O menor valor entre 1.300, 1.000, 900 e 1.500 kg é <b>900 kg por palete</b>. Isso demonstra apenas a aritmética, não a capacidade de uma máquina ou estrutura real.</p></div>
+    </div>
+    <div class="panel"><h2>Critérios de bloqueio</h2>
+      <div class="memory-grid">
+        <article class="memory-card"><h3>Dados pendentes</h3><p>Sem faixa aplicável, identificação, revisão, documentação, vínculo da configuração, pesos por posição ou confirmação da consulta, não há indicação de compatibilidade.</p></article>
+        <article class="memory-card"><h3>Excesso de carga</h3><p>Bloqueio por capacidade residual, posição, nível ou total do módulo/piso, inclusive se alguma carga existente já exceder seu limite. Capacidade zero é uma restrição.</p></article>
+        <article class="memory-card"><h3>Geometria e manobra</h3><p>Verifica vagas e padrão de apoio, largura, profundidade, altura e elevação. Se houver apoio acima, H + altura da carga deve ser menor que sua cota. Esta última é uma barreira adicional, não um cálculo de folga real.</p></article>
+        <article class="memory-card"><h3>Maior cota consultada</h3><p>O maior nível indicado é a maior cota entre as alternativas compatíveis; cada cenário é independente. Atualize a ocupação após cada operação. O 3D é apenas esquemático.</p></article>
+      </div>
+      <div class="banner safety"><div><b>Limites do método</b><p>Não dimensiona perfis, ligações, chumbadores, fundações ou lajes; não verifica estabilidade, flambagem, fadiga, impactos, carga de incêndio ou interferências de forma completa. Não aplica um fator de segurança genérico: os limites admissíveis devem vir de projeto e placa aplicáveis. A validação técnica e operacional é obrigatória.</p></div></div>
+    </div>
+    <div class="panel"><h2>Origem dos valores de entrada</h2><p>Uma referência geral não fornece o peso admissível do equipamento ou do módulo específico. Use os documentos primários abaixo.</p>
+      <div class="memory-grid">
+        <article class="memory-card"><h3>Empilhadeira</h3><p>Placa de capacidade e diagrama residual do fabricante para o número de série, mastro, garfos, acessórios e centros de carga realmente utilizados. Registrar documento e revisão no cadastro.</p><a href="#equipamentos">Conferir cadastro da máquina</a></article>
+        <article class="memory-card"><h3>Porta-paletes</h3><p>Projeto, memorial estrutural, placa de carga, configuração instalada e inspeção. O responsável técnico determina capacidades por posição, nível e módulo, dimensões admissíveis e arranjo de apoio.</p><a href="#estrutura">Conferir cadastro da estrutura</a></article>
+        <article class="memory-card"><h3>Piso e circulação</h3><p>Projeto/laudo do piso e avaliação de ações das bases e rodas, incluindo rota e máquinas autorizadas. O limite direto em kg é específico da área de armazenagem, não um valor genérico em kg/m².</p><a href="#estrutura">Conferir documento do piso</a></article>
+        <article class="memory-card"><h3>Carga e ocupação</h3><p>Pesagem, ficha de embalagem, medição dimensional, centro de gravidade efetivo e inventário verificado no local. A ferramenta não determina esses dados automaticamente.</p><a href="#consulta">Conferir dados da consulta</a></article>
+      </div>
+    </div>
+    <div class="panel"><h2>Fontes de informação e referências</h2><p>Referências consultadas em 17/12/2026. As normas orientam requisitos e a validação dos dados; não são tabelas de capacidades genéricas.</p>
+      <h3>Legislação brasileira</h3><ul class="sources">
+        <li><a href="https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-11-atualizada-2016.pdf" target="_blank" rel="noopener">NR-11 · Ministério do Trabalho e Emprego (PDF oficial)</a><span>Itens 11.1.3.2 (indicação de carga admitida no equipamento) e 11.3.1 (limite de carga do piso). Fundamentam a necessidade de limites documentados.</span></li>
+        <li><a href="https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-1" target="_blank" rel="noopener">NR-1 · Ministério do Trabalho e Emprego (página oficial)</a><span>Gerenciamento de riscos ocupacionais e medidas de prevenção. Consultar a redação vigente na data da operação.</span></li>
+      </ul>
+      <h3>Normas técnicas de armazenagem</h3><ul class="sources">
+        <li><a href="https://isma.com.br/nbr-17150/" target="_blank" rel="noopener">ABNT NBR 17150-1 e 17150-2:2024 · Referência ISMA</a><span>Porta-paletes seletivos: projeto e critérios de tolerâncias, deformações e folgas.</span></li>
+        <li><a href="https://cbic.org.br/wp-content/uploads/2026/12/boletim-de-normas-tecnicas-setor-da-construcao-civil-nov-e-dez26.pdf#page=5" target="_blank" rel="noopener">ABNT NBR 17311:2026 · Boletim CBIC, pág. 5</a><span>Publicação sobre inspeção, uso e manutenção de estruturas de armazenagem estática em aço. O boletim confirma a publicação; não é o texto integral da norma.</span></li>
+        <li><a href="https://www.abntcatalogo.com.br/" target="_blank" rel="noopener">Catálogo ABNT</a><span>Consultar edições integrais, escopo e vigência com o responsável técnico. Os textos integrais dessas NBRs não foram utilizados como fonte de valores numéricos.</span></li>
+      </ul>
+      <h3>Orientação técnica complementar</h3><ul class="sources">
+        <li><a href="https://toyota-forklifts.co.uk/guides/residual-capacity-guide/?simplified=1" target="_blank" rel="noopener">Toyota Material Handling · Residual capacity guide</a><span>Conceito de capacidade residual, centro de carga e efeito de acessórios. Não substitui o diagrama da empilhadeira selecionada.</span></li>
+        <li><a href="https://www.safework.nsw.gov.au/resource-library/manufacturing/pallet-racking-guide" target="_blank" rel="noopener">SafeWork NSW · Pallet racking fact sheet</a><span>Guia estrangeiro complementar para uso, inspeção e consideração dos limites de porta-paletes; não é obrigação normativa brasileira.</span></li>
+        <li><a href="https://github.com/antoneli1982/medepallet/blob/main/engine.js" target="_blank" rel="noopener">Código-fonte do motor MedePallet (engine.js)</a><span>Fonte primária da lógica implementada nesta memória. A revisão 2.1 documenta o motor da versão 2.0 sem alterar as fórmulas.</span></li>
+      </ul>
+    </div>
+  </section>
   <section class="page" id="page-orientacoes" aria-labelledby="title-orientacoes" hidden>
-    <div class="page-head"><div><p class="eyebrow">SEGURANÇA</p><h1 id="title-orientacoes" tabindex="-1">Critérios e referências</h1><p>Como interpretar os resultados e manter os cadastros rastreáveis.</p></div></div>
+    <div class="page-head"><div><p class="eyebrow">SEGURANÇA</p><h1 id="title-orientacoes" tabindex="-1">Segurança e rastreabilidade</h1><p>Como interpretar os resultados e manter os cadastros rastreáveis.</p></div></div>
     <div class="panel"><h2>Antes de movimentar</h2><div class="stack guidance"><p><b>1. Capacidade residual.</b> Consulte a faixa documentada para a altura efetiva dos garfos, o centro de carga horizontal e a condição vertical da máquina. Não há extrapolação, ajuste proporcional ou interpolação.</p><p><b>2. Estrutura e piso.</b> Respeite os limites da posição, do nível, do módulo e da armazenagem direta no piso. A conferência do piso deve considerar as bases, as rodas e as condições de circulação.</p><p><b>3. Geometria.</b> As dimensões e a elevação adicional devem vir do projeto e da condição de manobra. O modelo 3D é esquemático.</p><p><b>4. Condição atual.</b> Confira peso bruto, estabilidade, inspeção, ocupação e interferências a cada consulta. Como cada alternativa é independente, atualize a ocupação depois de qualquer movimentação.</p></div><div class="banner safety"><div><b>O resultado compatível é apenas uma conferência dos dados registrados.</b> A ferramenta não emite laudo, ART, liberação de carga ou autorização operacional. A conferência local não substitui a documentação técnica nem a inspeção por profissional habilitado.</div></div></div>
-    <div class="panel"><h2>Referências técnicas</h2><ul class="sources"><li><a href="https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-11-atualizada-2016.pdf" target="_blank" rel="noopener">NR-11 · Ministério do Trabalho e Emprego</a><span>Itens 11.1.3.2 e 11.3.1. Limites do equipamento e do piso.</span></li><li><a href="https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-01-atualizada-2025-i-3.pdf" target="_blank" rel="noopener">NR-01 · Gerenciamento de riscos ocupacionais</a></li><li><a href="https://isma.com.br/nbr-17150/" target="_blank" rel="noopener">ABNT NBR 17150-1 e 17150-2:2024 · Referência ISMA</a><span>Projeto, tolerâncias, deformações e folgas. Consulte a edição integral aplicável.</span></li><li><a href="https://cbic.org.br/inovacao/wp-content/uploads/sites/23/2026/12/boletim-de-normas-tecnicas-setor-da-construcao-civil-nov-e-dez26.pdf#page=5" target="_blank" rel="noopener">ABNT NBR 17311:2026 · Referência CBIC</a><span>Inspeção, uso e manutenção de estruturas de armazenagem estática em aço.</span></li><li><a href="https://toyota-forklifts.co.uk/guides/residual-capacity-guide/?simplified=1" target="_blank" rel="noopener">Toyota · Capacidade residual</a></li><li><a href="https://www.safework.nsw.gov.au/resource-library/manufacturing/pallet-racking-guide" target="_blank" rel="noopener">SafeWork NSW · Guia técnico complementar</a></li></ul></div>
+    <div class="panel"><h2>Memória de cálculo e fontes</h2><p>Consulte a lógica do motor, as substituições numéricas e a origem das informações na página técnica.</p><a class="btn primary" href="#memoria">Abrir memória de cálculo</a></div>
     <div class="panel"><h2>Dados e histórico</h2><p>Os cadastros ficam neste navegador. Faça backup antes de trocar de dispositivo. A migração mantém os dados antigos como pendentes e não considera as antigas conferências.</p><div class="actions"><button class="btn secondary" id="exportBackup" type="button">Exportar backup JSON</button><button class="btn secondary" id="downloadLegacy" type="button">Exportar cadastro anterior</button><label class="btn secondary file-label">Importar backup<input type="file" id="importBackup" accept=".json,application/json"></label></div><p class="hint">Importações ficam pendentes de nova conferência. O registro local não comprova assinatura, autenticidade documental ou autorização.</p><details class="info"><summary>Histórico local de alterações</summary><div id="history"></div></details></div>
   </section>
   <footer>MEDEPALLET · Consulta de engenharia e segurança · SESÉ</footer>
