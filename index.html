@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#07182f">
 <title>MedePallet | Sesé</title>
 <link rel="icon" href="logo.png">
-<link rel="stylesheet" href="app.css?v=20261217.3">
+<link rel="stylesheet" href="app.css?v=20261217.5">
 <script>try{if(localStorage.getItem('actionflow_theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
-<script src="engine.js?v=20261217.3" defer></script>
-<script src="app.js?v=20261217.4" defer></script>
+<script src="engine.js?v=20261217.5" defer></script>
+<script src="app.js?v=20261217.5" defer></script>
 </head>
 <body>
 <div class="shell">
@@ -25,7 +25,7 @@
     <a href="#memoria" data-page="memoria"><span class="nav-icon">∑</span> Memória de cálculo</a>
     <a href="#orientacoes" data-page="orientacoes"><span class="nav-icon">ⓘ</span> Segurança</a>
   </nav>
-  <div class="sidebar-foot"><span>Versão 2.1 · 17/12/2026</span><button class="btn secondary theme" id="themeToggle" type="button">Tema claro</button></div>
+  <div class="sidebar-foot"><span>Versão 2.2 · 17/12/2026</span><button class="btn secondary theme" id="themeToggle" type="button">Tema claro</button></div>
 </aside>
 <main id="main">
   <header class="topbar"><div class="breadcrumb" id="breadcrumb">Consulta de carga</div><span class="mode-pill" id="modePill">Consulta técnica</span></header>
@@ -33,27 +33,23 @@
   <div id="storageAlert" class="banner warning" hidden></div>
   <div id="modeAlert" class="banner warning" hidden></div>
   <section class="page" id="page-consulta" aria-labelledby="title-consulta">
-    <div class="page-head"><div><p class="eyebrow">CONSULTA</p><h1 id="title-consulta" tabindex="-1">Carga e altura de armazenagem</h1><p>Preencha as três etapas para consultar as posições do módulo.</p></div><button class="btn secondary" id="demoBtn" type="button">Testar com exemplo</button></div>
-    <div class="steps" id="steps"></div>
-    <div class="panel">
-      <div class="panel-head"><div><h2>1. Equipamento e endereço</h2><p>Selecione a máquina pela identificação da frota.</p></div><a class="btn secondary" href="#equipamentos">Ver cadastro</a></div>
-      <div class="form-grid"><label>Empilhadeira<select id="machineSelect"></select></label><div class="summary-field"><span>Módulo consultado</span><b id="rackLabel">Não cadastrado</b><a href="#estrutura">Configurar estrutura e piso</a></div></div>
-      <div id="machineNotice" class="hint"></div>
+    <div class="page-head"><div><h1 id="title-consulta" tabindex="-1">Porta-paletes: peso × altura</h1><p>Escolha a empilhadeira, informe a carga e veja os níveis do módulo.</p></div><button class="btn secondary" id="demoBtn" type="button">Testar com exemplo</button></div>
+    <div class="quick-grid">
+      <div class="panel quick-form">
+        <div class="quick-tabs"><button class="btn primary" id="singleTab" type="button" aria-pressed="true">Palete individual</button><button class="btn secondary" id="groupTab" type="button" aria-pressed="false">Conjunto de paletes</button></div>
+        <label>Equipamento<select id="machineSelect"></select></label>
+        <div class="summary-field"><span>Módulo consultado</span><b id="rackLabel">Não cadastrado</b><a href="#estrutura">Configurar níveis e capacidades</a></div>
+        <div id="machineNotice" class="hint"></div>
+        <form id="queryForm" novalidate><div id="quickWeight"></div><details class="info" id="quickMeasures"><summary>Dimensões e condições da carga</summary><p>Base inicial de 1.000 × 1.200 mm, editável. Confirme as medidas e os centros de gravidade reais; a base não determina automaticamente o centro.</p><div class="form-grid query-grid" id="queryFields"></div></details></form>
+        <div id="groupEditor" hidden><div class="panel-head"><div><h2>Paletes do conjunto</h2><p>Um item por palete. Largura e profundidade globais editáveis em Dimensões e condições da carga. A lista é mantida nesta sessão; imprima o resultado para registrar.</p></div></div><div id="groupItems" class="stack"></div><button id="addPallet" class="btn secondary" type="button">+ Adicionar palete</button></div>
+        <details class="info" id="quickOccupancy"><summary>Ocupação atual e conferência de segurança</summary><p>Informe os pesos existentes; zero somente após confirmar a posição vazia. Não altera o inventário ao simular uma distribuição.</p><div id="occupancyFields" class="stack"></div><div class="check-wrap"><label class="check"><input type="checkbox" id="queryChecked"><span>Conferi os dados e condições reais.</span></label></div></details>
+        <div id="queryFeedback" role="status" class="hint"></div><div class="actions"><button class="btn primary large" id="evaluateBtn" type="button">Consultar níveis</button></div>
+        <div id="steps" class="steps" hidden></div>
+      </div>
+      <div class="panel quick-output"><h2 id="quickTitle">Resultado por nível</h2><div id="quickResult" class="stack"></div><div id="rackFront" class="rack-front"></div><div class="visual-panel"><div class="panel-head"><div><h2>Vista 3D esquemática</h2><p>Representação dos paletes e níveis em 3D. As alternativas individuais são independentes; o desenho não valida as dimensões da estrutura ou colisões.</p></div><button id="show3d" class="btn secondary" type="button" aria-expanded="false">Abrir vista 3D</button></div><div id="visualWrap" hidden><div class="rack-3d" id="rack3d"><span class="rack-3d-help">Arraste para girar · pinça para zoom</span><button class="btn secondary rack-3d-reset" type="button" id="reset3d">Centralizar</button></div><div id="rackVisualWrap" class="fallback"></div></div></div><div class="actions"><button class="btn secondary" id="printQuick" type="button">Imprimir / salvar PDF</button><a id="quickDetailLink" class="btn secondary" href="#resultados">Detalhes e cálculo</a></div></div>
     </div>
-    <div class="panel">
-      <div class="panel-head"><div><h2>2. Dados da unidade de carga</h2><p>Considere o conjunto completo. Digite kg com até duas casas decimais, sem separador de milhar. Use mm inteiros.</p></div></div>
-      <form id="queryForm" novalidate>
-        <div class="form-grid query-grid" id="queryFields"></div>
-        <details class="info"><summary>Como informar o centro de carga?</summary><p>Use o centro de gravidade efetivo e o mesmo referencial da placa. A metade da profundidade só se aplica quando a geometria, a posição nos garfos e a distribuição da massa justificarem. Informe a distância vertical conforme a condição documentada. Não estime a capacidade por regra de três.</p></details>
-      </form>
-    </div>
-    <div class="panel">
-      <div class="panel-head"><div><h2>3. Ocupação do módulo</h2><p>Informe o peso bruto atual de cada posição. Use até duas casas decimais, sem ponto de milhar. Digite 0 apenas após verificar que a posição está vazia.</p></div><a class="btn secondary" href="#estrutura">Editar níveis</a></div>
-      <div id="occupancyFields" class="stack"></div>
-      <div class="check-wrap"><label class="check"><input type="checkbox" id="queryChecked"><span>Conferi os pesos e a ocupação reais, o padrão e a estabilidade dos paletes, o estado da estrutura, a máquina/implementos, o piso, a rota e as interferências da manobra para esta consulta.</span></label></div>
-      <div id="queryFeedback" role="status" class="hint"></div>
-      <div class="actions"><button class="btn primary large" id="evaluateBtn" type="button">Consultar níveis <span aria-hidden="true">→</span></button></div>
-    </div>
+
+    <div class="panel"><h2>Comparativo por equipamento</h2><p>Consulta de capacidade da máquina; não substitui a conferência estrutural.</p><div id="quickCompare" class="stack"></div></div>
   </section>
   <section class="page" id="page-resultados" aria-labelledby="title-resultados" hidden>
     <div class="page-head"><div><p class="eyebrow">RESULTADOS</p><h1 id="title-resultados" tabindex="-1">Consulta por nível</h1><p>As alternativas são avaliadas individualmente com a ocupação informada.</p></div><div class="actions header-actions"><a href="#memoria" class="btn primary">Memória de cálculo</a><a href="#consulta" class="btn secondary">Revisar carga</a></div></div>
@@ -61,7 +57,6 @@
     <div id="resultTotals" class="stat-grid"></div>
     <div id="resultAlerts" class="stack"></div>
     <div class="panel"><div class="panel-head"><div><h2>Posições do módulo</h2><p>As posições propostas correspondem às primeiras vagas disponíveis em cada alternativa.</p></div></div><div id="resultRows" class="result-list"></div></div>
-    <div class="panel visual-panel"><div class="panel-head"><div><h2>Vista 3D esquemática</h2><p>Representação dos níveis e estados da consulta. Não é desenho dimensional nem validação de colisões.</p></div><button id="show3d" class="btn secondary" type="button" aria-expanded="false">Abrir vista 3D</button></div><div id="visualWrap" hidden><div class="rack-3d" id="rack3d"><span class="rack-3d-help">Arraste para girar · pinça para zoom</span><button class="btn secondary rack-3d-reset" type="button" id="reset3d">Centralizar</button></div><div id="rackVisualWrap" class="fallback"></div></div></div>
   </section>
   <section class="page" id="page-equipamentos" aria-labelledby="title-equipamentos" hidden>
     <div class="page-head"><div><p class="eyebrow">CADASTRO</p><h1 id="title-equipamentos" tabindex="-1">Empilhadeiras</h1><p>Cadastre as faixas de capacidade do diagrama aplicável à configuração real.</p></div><button class="btn primary" id="newMachine" type="button">+ Novo equipamento</button></div>
@@ -116,7 +111,7 @@
         <article class="memory-card"><h3>Dados pendentes</h3><p>Sem faixa aplicável, identificação, revisão, documentação, vínculo da configuração, pesos por posição ou confirmação da consulta, não há indicação de compatibilidade.</p></article>
         <article class="memory-card"><h3>Excesso de carga</h3><p>Bloqueio por capacidade residual, posição, nível ou total do módulo/piso, inclusive se alguma carga existente já exceder seu limite. Capacidade zero é uma restrição.</p></article>
         <article class="memory-card"><h3>Geometria e manobra</h3><p>Verifica vagas e padrão de apoio, largura, profundidade, altura e elevação. Se houver apoio acima, H + altura da carga deve ser menor que sua cota. Esta última é uma barreira adicional, não um cálculo de folga real.</p></article>
-        <article class="memory-card"><h3>Maior cota consultada</h3><p>No exemplo fictício, o maior nível indicado é a maior cota entre as alternativas que passaram nas verificações numéricas. Cada cenário é independente. Atualize a ocupação após cada operação. O 3D é apenas esquemático.</p></article>
+        <article class="memory-card"><h3>Maior cota consultada</h3><p>No exemplo fictício, o maior nível indicado é a maior cota entre as alternativas que passaram nas verificações numéricas; cada cenário é independente. Atualize a ocupação após cada operação. O 3D é apenas esquemático.</p></article>
       </div>
       <div class="banner safety"><div><b>Limites do método</b><p>Não dimensiona perfis, ligações, chumbadores, fundações ou lajes; não verifica estabilidade, flambagem, fadiga, impactos, carga de incêndio ou interferências de forma completa. Não aplica um fator de segurança genérico: os limites admissíveis devem vir de projeto e placa aplicáveis. A validação técnica e operacional é obrigatória.</p></div></div>
     </div>
@@ -151,7 +146,7 @@
     <div class="panel"><h2>Memória de cálculo e fontes</h2><p>Consulte a lógica do motor, as substituições numéricas e a origem das informações na página técnica.</p><a class="btn primary" href="#memoria">Abrir memória de cálculo</a></div>
     <div class="panel"><h2>Dados e histórico</h2><p>Os cadastros ficam neste navegador. Faça backup antes de trocar de dispositivo. A migração mantém os dados antigos como pendentes e não considera as antigas conferências.</p><div class="actions"><button class="btn secondary" id="exportBackup" type="button">Exportar backup JSON</button><button class="btn secondary" id="downloadLegacy" type="button">Exportar cadastro anterior</button><label class="btn secondary file-label">Importar backup<input type="file" id="importBackup" accept=".json,application/json"></label></div><p class="hint">Importações ficam pendentes de nova conferência. O registro local não comprova assinatura, autenticidade documental ou autorização.</p><details class="info"><summary>Histórico local de alterações</summary><div id="history"></div></details></div>
   </section>
-  <footer>MEDEPALLET · Consulta de engenharia e segurança · SESÉ</footer>
+  <section id="printReport" hidden></section><footer>MEDEPALLET · Consulta de engenharia e segurança · SESÉ</footer>
 </main>
 </div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>

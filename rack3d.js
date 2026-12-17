@@ -137,11 +137,14 @@ function init() {
     const rows = (data.rows || []).slice().sort((a, b) => a.h - b.h);
     if (!rows.length) { render(); return; }
     const BAYS = 1, upW = .09, upD = .07, depth = 1.1, beamH = .10, beamD = .05;
-    const bayW = 2.4; // representação esquemática, não é medida de projeto
+    const maxPositions=Math.max(1,...rows.map(r=>r.positions||2));
+    const maxWidth=Math.max(1,...rows.flatMap(r=>(r.loads||[]).map(p=>(p.width||1000)/1000)));
+    const bayW=Math.max(2.4,maxPositions*(maxWidth+.2)); // esquema, não dimensão de projeto
     const total = BAYS * bayW + (BAYS + 1) * upW;
     const levels = rows.map(r => r.h / 1000);
     const top = levels[levels.length - 1];
-    const H = Math.max(2.4, top + 1.0);
+    const topLoad=Math.max(1,...rows.flatMap(r=>(r.loads||[]).map(p=>(p.height||1000)/1000)));
+    const H = Math.max(2.4, top + topLoad + .15);
     const x0 = -total / 2;
     const zF = depth / 2, zB = -depth / 2;
 
@@ -177,9 +180,19 @@ function init() {
           rackGroup.add(box(bayW, beamH, beamD, M.beam, xl + bayW / 2, yb - beamH / 2, z));
         }
       }
-      // Sem unidades de carga fictícias ajustadas ao vão. Só cotas e estado.
+      // Desenha somente a distribuição calculada ou as alternativas explícitas.
+      for(const p of r.loads||[]){
+        const count=r.positions||maxPositions, x=x0+upW+(p.slot-.5)*bayW/count;
+        const w=p.width/1000,d=p.depth/1000,h=p.height/1000;
+        if(![w,d,h].every(v=>Number.isFinite(v)&&v>0))continue;
+        const base=Math.min(.14,h*.2);
+        rackGroup.add(box(w,base,d,M.wood,x,baseY+base/2,0));
+        if(h>base)rackGroup.add(box(w,h-base,d,M.box,x,baseY+base+(h-base)/2,0));
+        const tag=label(p.name,p.weight,p.demo?'demo':'compatible',false,'');
+        tag.scale.set(Math.min(1.25,w),.43,1);tag.position.set(x,baseY+Math.max(.23,h*.48),d/2+.06);rackGroup.add(tag);
+      }
       const s = label(`${r.name || ('N'+r.idx)} · ${(r.h / 1000).toFixed(3).replace('.', ',')} m`, r.label || '', r.st, false, '');
-      s.position.set(x0 + bayW / 2, Math.max(.24,baseY + .29), zF + .35);
+      s.position.set(x0 + bayW + 1.06, Math.max(.24,baseY + .29), zF + .35);
       rackGroup.add(s);
     });
 
