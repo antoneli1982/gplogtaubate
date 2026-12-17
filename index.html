@@ -1,154 +1,599 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#07182f">
-<title>MedePallet | Sesé</title>
-<link rel="icon" href="logo.png">
-<link rel="stylesheet" href="app.css?v=20261217.5">
-<script>try{if(localStorage.getItem('actionflow_theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
-<script src="engine.js?v=20261217.5" defer></script>
-<script src="app.js?v=20261217.5" defer></script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sesé • Porta-pallet</title>
+<script>
+(function(){
+  try{
+    const saved=localStorage.getItem('actionflow_theme');
+    document.documentElement.dataset.theme=saved==='light'?'light':'dark';
+  }catch(e){document.documentElement.dataset.theme='dark'}
+})();
+</script>
+<style>
+:root{
+  --bg:#f4f7fb;--surface:#ffffff;--surface-2:#f8fafc;--surface-3:#eef2f7;
+  --text:#0f172a;--muted:#64748b;--muted-2:#94a3b8;--line:#e2e8f0;
+  --primary:#0066f9;--primary-600:#0052cc;--primary-50:#e6f0ff;
+  --accent:#2f80ff;--success:#16a34a;--success-bg:#ecfdf3;
+  --warning:#d97706;--warning-bg:#fff7ed;--danger:#dc2626;--danger-bg:#fff1f2;
+  --purple:#7c3aed;--purple-bg:#f5f3ff;
+  --nav:#0b1220;--nav-2:#111b2e;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05);
+  --shadow-md:0 10px 30px rgba(15,23,42,.08);
+  --shadow-lg:0 24px 60px rgba(15,23,42,.15);
+  --radius:16px;--radius-sm:10px;--radius-xs:8px;
+  --sidebar:264px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.app{display:grid;grid-template-columns:var(--sidebar) 1fr;min-height:100vh}
+.sidebar{position:fixed;inset:0 auto 0 0;width:var(--sidebar);background:linear-gradient(180deg,#020a1f,#04163a 70%,#061d4a);color:#dbeafe;padding:22px 16px;display:flex;flex-direction:column;z-index:40;border-right:1px solid rgba(255,255,255,.05)}
+.brand{display:block;padding:0 4px 20px}.brand-logo-card{background:#fff;border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 11px;box-shadow:0 14px 34px rgba(0,0,0,.22);overflow:hidden}.brand-logo-card img{display:block;width:100%;height:auto;max-height:58px;object-fit:contain;object-position:center}.brand-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 5px 0}.brand-caption span{font-size:9px;letter-spacing:.13em;text-transform:uppercase;color:#64748b;font-weight:800}.brand-caption i{width:6px;height:6px;border-radius:50%;background:#0066f9;box-shadow:0 0 0 3px rgba(0,102,249,.12)}
+.nav-label{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#64748b;padding:14px 12px 7px;font-weight:700}.nav{display:grid;gap:6px}.nav button{width:100%;border:0;background:transparent;color:#aebbd0;padding:11px 12px;border-radius:11px;display:flex;align-items:center;gap:11px;text-align:left;transition:.18s}.nav button:hover{background:rgba(255,255,255,.05);color:#fff}.nav button.active{background:linear-gradient(90deg,rgba(0,102,249,.2),rgba(0,102,249,.06));color:#fff;box-shadow:inset 3px 0 0 #2f80ff}.nav svg{width:18px;height:18px;stroke-width:1.9}.sidebar-footer{margin-top:auto;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);padding:12px;border-radius:14px}.workspace-mini{display:flex;gap:10px;align-items:center}.avatar{width:34px;height:34px;border-radius:10px;background:#1e293b;color:#8db8ff;display:grid;place-items:center;font-weight:800}.workspace-mini strong{display:block;font-size:12px;color:#e5edf9}.workspace-mini span{font-size:10px;color:#73839f}
+.main{grid-column:2;padding:0 28px 40px;min-width:0}.topbar{height:76px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:30;background:rgba(244,247,251,.86);backdrop-filter:blur(14px);border-bottom:1px solid rgba(226,232,240,.75)}.top-left h1{margin:0;font-size:19px;letter-spacing:-.35px}.top-left p{margin:4px 0 0;color:var(--muted);font-size:12px}.top-actions{display:flex;gap:9px;align-items:center}.icon-btn,.btn{border:1px solid var(--line);background:var(--surface);color:var(--text);border-radius:10px;height:40px;padding:0 13px;display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:12px;box-shadow:var(--shadow-sm);transition:.18s}.icon-btn{width:40px;justify-content:center;padding:0}.btn:hover,.icon-btn:hover{transform:translateY(-1px);box-shadow:0 8px 20px rgba(15,23,42,.08)}.btn.primary{background:linear-gradient(135deg,var(--primary),#2f80ff);border-color:transparent;color:white}.btn.ghost{background:transparent;box-shadow:none}.btn.danger{background:#fff1f2;color:#be123c;border-color:#fecdd3}.btn.success{background:#ecfdf3;color:#166534;border-color:#bbf7d0}.btn svg,.icon-btn svg{width:16px;height:16px}.mobile-menu{display:none}
+.page{display:none;padding-top:24px}.page.active{display:block}.grid{display:grid;gap:16px}.stats{grid-template-columns:repeat(5,minmax(0,1fr))}.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow-sm)}.stat{padding:18px;position:relative;overflow:hidden}.stat:after{content:"";position:absolute;right:-18px;top:-18px;width:72px;height:72px;border-radius:50%;background:var(--surface-3);opacity:.65}.stat-head{display:flex;align-items:center;justify-content:space-between;position:relative;z-index:2}.stat-label{color:var(--muted);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}.stat-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center}.stat-icon svg{width:17px;height:17px}.stat-value{font-size:29px;font-weight:800;letter-spacing:-1px;margin:14px 0 4px;position:relative;z-index:2}.stat-foot{font-size:11px;color:var(--muted);position:relative;z-index:2}.stat.clickable{cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}.stat.clickable:hover{transform:translateY(-2px);border-color:var(--primary);box-shadow:var(--shadow-md)}.stat.clickable:active{transform:translateY(0)}.stat.clickable:focus-visible{outline:2px solid var(--primary);outline-offset:2px}.i-blue{color:#0066f9;background:#e6f0ff}.i-green{color:#16a34a;background:#ecfdf3}.i-red{color:#dc2626;background:#fff1f2}.i-amber{color:#d97706;background:#fff7ed}.i-purple{color:#7c3aed;background:#f5f3ff}
+.section-row{display:grid;grid-template-columns:1.55fr .95fr;gap:16px;margin-top:16px}.panel{padding:18px}.panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}.panel-head h3{font-size:14px;margin:0}.panel-head span{font-size:11px;color:var(--muted)}.panel-actions{display:flex;gap:6px}.segmented{display:inline-flex;background:var(--surface-2);padding:3px;border-radius:9px;border:1px solid var(--line)}.segmented button{border:0;background:transparent;padding:6px 9px;border-radius:7px;font-size:10px;font-weight:700;color:var(--muted)}.segmented button.active{background:white;color:var(--text);box-shadow:var(--shadow-sm)}
+.chart-bars{display:grid;gap:11px}.bar-row{display:grid;grid-template-columns:105px 1fr 34px;gap:10px;align-items:center}.bar-label{font-size:11px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bar-track{height:8px;border-radius:999px;background:#eef2f7;overflow:hidden}.bar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#0066f9,#5aa9ff)}.bar-value{font-size:11px;font-weight:800;text-align:right}.donut-wrap{display:flex;align-items:center;gap:24px;min-height:190px}.donut{width:145px;height:145px;border-radius:50%;position:relative;flex:0 0 auto;background:conic-gradient(var(--success) 0 50%,var(--primary) 50% 80%,var(--danger) 80% 100%)}.donut:after{content:"";position:absolute;inset:24px;background:white;border-radius:50%;box-shadow:inset 0 0 0 1px var(--line)}.donut-center{position:absolute;inset:0;z-index:2;display:grid;place-items:center;text-align:center}.donut-center b{font-size:24px;display:block;letter-spacing:-.8px}.donut-center span{font-size:10px;color:var(--muted)}.legend{display:grid;gap:11px;min-width:0}.legend-item{display:grid;grid-template-columns:10px 1fr auto;gap:8px;align-items:center;font-size:11px}.dot{width:8px;height:8px;border-radius:50%}.legend-item span:nth-child(2){color:var(--muted)}
+.deadline-list{display:grid;gap:10px}.deadline-item{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center}.deadline-item strong{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:280px}.deadline-item small{font-size:10px;color:var(--muted)}.date-chip{font-size:10px;padding:6px 8px;border-radius:8px;font-weight:800}.date-red{background:var(--danger-bg);color:var(--danger)}.date-amber{background:var(--warning-bg);color:var(--warning)}.date-blue{background:var(--primary-50);color:var(--primary)}
+.toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.filters{display:flex;gap:8px;flex-wrap:wrap}.input,.select{height:40px;border:1px solid var(--line);background:white;border-radius:10px;padding:0 12px;color:var(--text);font-size:12px;outline:none;transition:.18s}.input:focus,.select:focus,textarea:focus{border-color:#8db8ff;box-shadow:0 0 0 4px #e6f0ff}.search{position:relative}.search svg{position:absolute;left:12px;top:12px;width:15px;height:15px;color:var(--muted)}.search input{padding-left:36px;width:270px}.table-card{overflow:hidden}.table-wrap{overflow:auto}.table{width:100%;border-collapse:collapse;min-width:980px}.table th{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:#64748b;background:#f8fafc;text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);font-weight:800}.table td{padding:13px 14px;border-bottom:1px solid #edf1f5;font-size:11px;vertical-align:middle}.table tr:hover td{background:#fbfdff}.table .action-name{max-width:310px}.table .action-name strong{display:block;font-size:12px;color:#1e293b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.table .action-name small{color:var(--muted)}.badge{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:5px 8px;font-size:10px;font-weight:800;white-space:nowrap}.badge:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.b-open{color:#0066f9;background:#e6f0ff}.b-done{color:#15803d;background:#ecfdf3}.b-overdue{color:#b91c1c;background:#fff1f2}.b-soon{color:#b45309;background:#fff7ed}.b-ontime{color:#0f766e;background:#f0fdfa}.b-none{color:#64748b;background:#f1f5f9}.row-actions{display:flex;gap:6px}.mini-btn{border:1px solid var(--line);background:white;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;color:#64748b}.mini-btn:hover{color:#0f172a;background:#f8fafc}.mini-btn svg{width:14px;height:14px}.empty{padding:45px;text-align:center;color:var(--muted)}
+.page-title{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px}.page-title h2{font-size:22px;letter-spacing:-.6px;margin:0}.page-title p{font-size:12px;color:var(--muted);margin:5px 0 0}.team-grid{grid-template-columns:repeat(3,1fr)}.person{padding:16px;display:flex;align-items:center;gap:12px}.person .avatar{background:#e6f0ff;color:#0052cc;width:42px;height:42px;border-radius:12px}.person strong{display:block;font-size:12px}.person small{color:var(--muted);font-size:10px}.person-meta{margin-left:auto;text-align:right}.person-meta b{font-size:12px;display:block}.person-meta span{font-size:9px;color:var(--muted)}
+.integration-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.integration-card{padding:20px;min-height:210px;display:flex;flex-direction:column}.integration-logo{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:14px}.integration-logo svg{width:23px;height:23px}.integration-card h3{margin:0 0 5px;font-size:15px}.integration-card p{margin:0;color:var(--muted);font-size:11px;line-height:1.55}.integration-card .actions{margin-top:auto;display:flex;gap:8px;padding-top:18px}.code-box{margin-top:14px;background:#0f172a;color:#cbd5e1;border-radius:12px;padding:13px;font:10px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;max-height:150px;overflow:auto;white-space:pre-wrap}.settings-grid{grid-template-columns:1fr 1fr}.setting-card{padding:20px}.setting-card h3{font-size:14px;margin:0 0 4px}.setting-card p{font-size:11px;color:var(--muted);margin:0 0 18px}.field{display:grid;gap:6px;margin-bottom:13px}.field label{font-size:10px;font-weight:800;color:#475569}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:white;padding:10px 11px;font-size:12px;outline:none}.field textarea{min-height:92px;resize:vertical}
+.catalog-add{display:flex;gap:8px;margin-bottom:14px;align-items:center}.catalog-add .input{flex:1;min-width:0;height:40px}.catalog-add .btn{flex-shrink:0;height:40px}.catalog-list{display:grid;gap:8px;max-height:280px;overflow:auto;padding-right:2px}.catalog-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2);transition:.15s}.catalog-item:hover{border-color:var(--primary);background:var(--surface)}.catalog-item strong{font-size:12px;font-weight:700;color:var(--text);word-break:break-word}.catalog-item .row-actions{display:flex;gap:6px;flex-shrink:0}.catalog-empty{padding:18px 12px;text-align:center;font-size:11px;color:var(--muted);border:1px dashed var(--line);border-radius:10px}.catalog-count{font-size:10px;color:var(--muted);margin-bottom:10px;font-weight:700}
+.modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.52);backdrop-filter:blur(4px);z-index:90;display:none;align-items:center;justify-content:center;padding:20px}.modal-backdrop.show{display:flex}.modal{width:min(720px,100%);background:white;border-radius:20px;box-shadow:var(--shadow-lg);overflow:hidden;animation:pop .18s ease-out}@keyframes pop{from{transform:scale(.97);opacity:.5}to{transform:scale(1);opacity:1}}.modal-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}.modal-head h3{margin:0;font-size:15px}.modal-head p{margin:3px 0 0;color:var(--muted);font-size:10px}.modal-body{padding:20px}.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.full{grid-column:1/-1}.modal-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;background:#fbfdff}.toast-stack{position:fixed;right:20px;bottom:20px;z-index:120;display:grid;gap:8px}.toast{background:#0f172a;color:white;border-radius:12px;padding:12px 14px;box-shadow:var(--shadow-lg);min-width:270px;font-size:11px;display:flex;gap:10px;align-items:center;animation:slide .2s ease-out}.toast.success svg{color:#4ade80}.toast.warn svg{color:#fbbf24}@keyframes slide{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.kpi-banner{background:linear-gradient(135deg,#020a1f,#04163a 60%,#0066f9);color:white;border-radius:20px;padding:24px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;overflow:hidden;position:relative}.kpi-banner:after{content:"";position:absolute;width:280px;height:280px;border-radius:50%;background:rgba(255,255,255,.06);right:-70px;top:-140px}.kpi-banner h2{margin:0 0 6px;font-size:22px;letter-spacing:-.6px}.kpi-banner p{margin:0;color:#cbd5e1;font-size:11px;max-width:560px;line-height:1.55}.banner-metric{position:relative;z-index:2;text-align:right}.banner-metric b{display:block;font-size:34px;letter-spacing:-1px}.banner-metric span{font-size:10px;color:#cbd5e1}
+@media(max-width:1180px){.stats{grid-template-columns:repeat(3,1fr)}.section-row{grid-template-columns:1fr}.team-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:860px){:root{--sidebar:0px}.app{display:block}.sidebar{transform:translateX(-100%);width:264px;transition:.2s}.sidebar.open{transform:none}.main{padding:0 16px 30px}.mobile-menu{display:inline-flex}.topbar{height:66px}.stats{grid-template-columns:repeat(2,1fr)}.integration-grid,.settings-grid{grid-template-columns:1fr}.team-grid{grid-template-columns:1fr}.search input{width:220px}}
+@media(max-width:560px){.stats{grid-template-columns:1fr}.top-left p{display:none}.top-actions .btn:not(.primary){display:none}.section-row{gap:12px}.donut-wrap{flex-direction:column}.form-grid{grid-template-columns:1fr}.full{grid-column:auto}.toolbar{display:grid}.filters{display:grid;grid-template-columns:1fr 1fr}.search input{width:100%}.search{grid-column:1/-1}.kpi-banner{align-items:flex-start;gap:18px}.banner-metric{display:none}}
+
+/* BI + Excel */
+.bi-toolbar{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:16px;flex-wrap:wrap}.bi-filters{display:flex;gap:8px;flex-wrap:wrap}.bi-kpis{grid-template-columns:repeat(5,minmax(0,1fr));margin-bottom:16px}.metric-card{padding:18px}.metric-card .metric-label{font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.06em}.metric-card .metric-value{font-size:27px;font-weight:850;letter-spacing:-.8px;margin-top:10px}.metric-card .metric-foot{font-size:10px;color:var(--muted);margin-top:4px}.metric-card.clickable{cursor:pointer;transition:transform .15s,border-color .15s,box-shadow .15s}.metric-card.clickable:hover{transform:translateY(-2px);border-color:var(--primary);box-shadow:var(--shadow-md)}.analysis-grid{display:grid;grid-template-columns:1.25fr .75fr;gap:16px;margin-top:16px}.trend-chart{min-height:240px;display:flex;align-items:flex-end;gap:12px;padding:12px 4px 2px;overflow-x:auto}.trend-col{min-width:70px;flex:1;display:grid;grid-template-rows:1fr auto;gap:8px}.trend-bars{height:175px;display:flex;gap:7px;align-items:flex-end;justify-content:center;border-bottom:1px solid var(--line);position:relative}.trend-bar{width:18px;border-radius:6px 6px 2px 2px;min-height:3px;position:relative}.trend-bar.opened{background:linear-gradient(180deg,#60a5fa,#0066f9)}.trend-bar.closed{background:linear-gradient(180deg,#5eead4,#0f766e)}.trend-bar span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:9px;font-weight:800;color:#475569}.trend-label{text-align:center;font-size:9px;color:var(--muted);white-space:nowrap}.chart-legend{display:flex;gap:14px;align-items:center;font-size:10px;color:var(--muted)}.chart-legend i{width:8px;height:8px;border-radius:3px;display:inline-block;margin-right:5px}.age-grid{display:grid;gap:12px}.age-row{display:grid;grid-template-columns:82px 1fr 32px;gap:10px;align-items:center}.age-row span{font-size:10px;color:var(--muted)}.age-row b{text-align:right;font-size:11px}.insights-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}.insight-card{padding:16px;min-height:120px}.insight-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;margin-bottom:12px}.insight-card h4{margin:0 0 5px;font-size:12px}.insight-card p{margin:0;color:var(--muted);font-size:10px;line-height:1.5}.analysis-table{min-width:760px}.analysis-table td,.analysis-table th{white-space:nowrap}.analysis-table .name-cell{white-space:normal;min-width:160px}.data-hero{display:grid;grid-template-columns:1.25fr .75fr;gap:16px;margin-bottom:16px}.excel-card{padding:22px;background:linear-gradient(135deg,#001a4d,#0052cc 58%,#2f80ff);color:white;border:none;position:relative;overflow:hidden}.excel-card:after{content:"";position:absolute;width:260px;height:260px;border-radius:50%;right:-90px;top:-120px;background:rgba(255,255,255,.08)}.excel-card h3{font-size:18px;margin:0 0 7px;position:relative;z-index:2}.excel-card p{color:#ccfbf1;margin:0;max-width:590px;line-height:1.55;font-size:11px;position:relative;z-index:2}.excel-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;position:relative;z-index:2}.excel-actions .btn{background:white;border-color:rgba(255,255,255,.3)}.excel-actions .btn.primary-excel{background:#d1fae5;color:#065f46}.data-summary{padding:20px}.data-summary h3{margin:0 0 15px;font-size:14px}.data-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:11px}.data-row:last-child{border:0}.data-row span{color:var(--muted)}.data-row b{text-align:right}.quality-grid{grid-template-columns:repeat(4,1fr)}.quality{padding:16px}.quality strong{display:block;font-size:22px;letter-spacing:-.5px}.quality span{font-size:10px;color:var(--muted)}.file-note{margin-top:12px;font-size:10px;color:var(--muted);line-height:1.5}.soft-box{background:var(--surface-2);border:1px solid var(--line);border-radius:12px;padding:14px}.soft-box strong{font-size:11px}.soft-box p{font-size:10px;color:var(--muted);margin:5px 0 0;line-height:1.5}.status-line{display:flex;align-items:center;gap:7px}.status-line:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--success)}
+@media(max-width:1180px){.bi-kpis{grid-template-columns:repeat(3,1fr)}.insights-grid{grid-template-columns:repeat(2,1fr)}.quality-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:860px){.analysis-grid,.data-hero{grid-template-columns:1fr}.bi-kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.bi-kpis,.insights-grid,.quality-grid{grid-template-columns:1fr}.bi-filters{display:grid;grid-template-columns:1fr 1fr;width:100%}.bi-filters .select{width:100%}.trend-col{min-width:58px}}
+
+
+/* =========================================================
+   ACTIONFLOW DESIGN SYSTEM • THEMES
+   Dark is the primary/default experience. Light is optional.
+   ========================================================= */
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#050a16;
+  --surface:#0d1420;
+  --surface-2:#111a28;
+  --surface-3:#182334;
+  --text:#eaf0f8;
+  --muted:#8fa0b7;
+  --muted-2:#65758b;
+  --line:#223147;
+  --primary:#3d8bff;
+  --primary-600:#1f76ff;
+  --primary-50:rgba(0,102,249,.18);
+  --accent:#5aa9ff;
+  --success:#34d399;
+  --success-bg:rgba(52,211,153,.12);
+  --warning:#fbbf24;
+  --warning-bg:rgba(251,191,36,.12);
+  --danger:#fb7185;
+  --danger-bg:rgba(251,113,133,.12);
+  --purple:#a78bfa;
+  --purple-bg:rgba(167,139,250,.12);
+  --nav:#020814;
+  --nav-2:#0a101b;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.26);
+  --shadow-md:0 14px 38px rgba(0,0,0,.28);
+  --shadow-lg:0 28px 80px rgba(0,0,0,.46);
+}
+html[data-theme="light"]{color-scheme:light}
+
+/* Theme switch */
+.theme-toggle{position:relative;overflow:hidden}
+.theme-toggle svg{transition:transform .2s ease,opacity .2s ease}
+.theme-toggle .icon-sun,.theme-toggle .icon-moon{position:absolute}
+html[data-theme="dark"] .theme-toggle .icon-sun{opacity:1;transform:scale(1) rotate(0)}
+html[data-theme="dark"] .theme-toggle .icon-moon{opacity:0;transform:scale(.65) rotate(-20deg)}
+html[data-theme="light"] .theme-toggle .icon-sun{opacity:0;transform:scale(.65) rotate(20deg)}
+html[data-theme="light"] .theme-toggle .icon-moon{opacity:1;transform:scale(1) rotate(0)}
+
+/* Dark surface corrections for legacy hard-coded light colors */
+html[data-theme="dark"] body{background:
+  radial-gradient(circle at 78% -10%,rgba(0,102,249,.10),transparent 32%),
+  radial-gradient(circle at 20% 105%,rgba(20,184,166,.06),transparent 30%),
+  var(--bg)}
+html[data-theme="dark"] .sidebar{background:linear-gradient(180deg,#01050f,#03102a 62%,#05173a);border-right-color:#182235}
+html[data-theme="dark"] .topbar{background:rgba(7,11,18,.84);border-bottom-color:rgba(34,49,71,.84)}
+html[data-theme="dark"] .card{box-shadow:0 1px 0 rgba(255,255,255,.018),var(--shadow-sm)}
+html[data-theme="dark"] .card:hover{border-color:#2a3b55}
+html[data-theme="dark"] .segmented button.active{background:#1b283a;color:var(--text)}
+html[data-theme="dark"] .bar-label,
+html[data-theme="dark"] .field label,
+html[data-theme="dark"] .trend-bar span{color:#a8b7ca}
+html[data-theme="dark"] .bar-track{background:#172235}
+html[data-theme="dark"] .donut:after{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+html[data-theme="dark"] .input,
+html[data-theme="dark"] .select,
+html[data-theme="dark"] .field input,
+html[data-theme="dark"] .field select,
+html[data-theme="dark"] .field textarea{background:#0a111c;color:var(--text);border-color:var(--line)}
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder{color:#5f7088}
+html[data-theme="dark"] .input:focus,
+html[data-theme="dark"] .select:focus,
+html[data-theme="dark"] textarea:focus,
+html[data-theme="dark"] .field input:focus,
+html[data-theme="dark"] .field select:focus{border-color:#3d8bff;box-shadow:0 0 0 4px rgba(0,102,249,.12)}
+html[data-theme="dark"] select option{background:#0d1420;color:#eaf0f8}
+html[data-theme="dark"] .table th{color:#8fa0b7;background:#0a111c;border-bottom-color:var(--line)}
+html[data-theme="dark"] .table td{border-bottom-color:#172336}
+html[data-theme="dark"] .table tr:hover td{background:#101a29}
+html[data-theme="dark"] .table .action-name strong{color:#e7edf6}
+html[data-theme="dark"] .mini-btn{background:#0a111c;color:#8fa0b7;border-color:var(--line)}
+html[data-theme="dark"] .mini-btn:hover{color:#eaf0f8;background:#152135}
+html[data-theme="dark"] .modal{background:var(--surface);border:1px solid var(--line)}
+html[data-theme="dark"] .modal-foot{background:#0a111c}
+html[data-theme="dark"] .modal-backdrop{background:rgba(0,4,10,.72)}
+html[data-theme="dark"] .btn.danger{background:rgba(251,113,133,.10);color:#fda4af;border-color:rgba(251,113,133,.24)}
+html[data-theme="dark"] .btn.success{background:rgba(52,211,153,.10);color:#6ee7b7;border-color:rgba(52,211,153,.24)}
+html[data-theme="dark"] .i-blue{color:#7db0ff;background:rgba(0,102,249,.13)}
+html[data-theme="dark"] .i-green{color:#6ee7b7;background:rgba(52,211,153,.12)}
+html[data-theme="dark"] .i-red{color:#fda4af;background:rgba(251,113,133,.12)}
+html[data-theme="dark"] .i-amber{color:#fcd34d;background:rgba(251,191,36,.12)}
+html[data-theme="dark"] .i-purple{color:#c4b5fd;background:rgba(167,139,250,.12)}
+html[data-theme="dark"] .b-open{color:#7fb2ff;background:rgba(0,102,249,.13)}
+html[data-theme="dark"] .b-done{color:#6ee7b7;background:rgba(52,211,153,.12)}
+html[data-theme="dark"] .b-overdue{color:#fda4af;background:rgba(251,113,133,.12)}
+html[data-theme="dark"] .b-soon{color:#fcd34d;background:rgba(251,191,36,.12)}
+html[data-theme="dark"] .b-ontime{color:#5eead4;background:rgba(45,212,191,.11)}
+html[data-theme="dark"] .b-none{color:#a8b7ca;background:#182334}
+html[data-theme="dark"] .person .avatar{background:rgba(0,102,249,.12);color:#7fb2ff}
+html[data-theme="dark"] .deadline-item{background:rgba(10,17,28,.28)}
+html[data-theme="dark"] .date-red{background:rgba(251,113,133,.12);color:#fda4af}
+html[data-theme="dark"] .date-amber{background:rgba(251,191,36,.12);color:#fcd34d}
+html[data-theme="dark"] .date-blue{background:rgba(0,102,249,.13);color:#7fb2ff}
+html[data-theme="dark"] .integration-logo{background:#172235 !important}
+html[data-theme="dark"] .excel-actions .btn{background:#ecfdf5;color:#064e3b;border-color:rgba(255,255,255,.22)}
+html[data-theme="dark"] .excel-actions .btn.primary-excel{background:#a7f3d0;color:#064e3b}
+html[data-theme="dark"] .soft-box{background:#0a111c}
+html[data-theme="dark"] .code-box{background:#050913;border:1px solid #172336}
+html[data-theme="dark"] .toast{background:#111c2c;border:1px solid #263750;color:#f8fafc}
+html[data-theme="dark"] ::-webkit-scrollbar{width:10px;height:10px}
+html[data-theme="dark"] ::-webkit-scrollbar-track{background:#09101a}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb{background:#27374e;border:2px solid #09101a;border-radius:999px}
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover{background:#344a68}
+
+/* Light mode refinements for equal visual quality */
+html[data-theme="light"] .theme-toggle{background:#fff}
+html[data-theme="light"] .topbar{background:rgba(244,247,251,.88)}
+
+@media(max-width:560px){.theme-toggle{display:inline-flex!important}}
+
+
+/* ===== Porta-pallet: peso x altura ===== */
+.rack-grid{grid-template-columns:minmax(280px,360px) 1fr;align-items:start}
+.rack-grid>*,.rack-result>*{min-width:0}.rack-result .table-wrap{overflow-x:auto}
+.rack-grid .field input,.rack-grid .field select,.rack-eq-editor .field input,.rack-eq-editor .field select,.rack-eq-editor .field textarea{color:var(--text)}
+[data-theme="dark"] .rack-grid .field input,[data-theme="dark"] .rack-grid .field select,[data-theme="dark"] .rack-eq-editor .field input,[data-theme="dark"] .rack-eq-editor .field select,[data-theme="dark"] .rack-eq-editor .field textarea,[data-theme="dark"] .rack-levels .lv input{background:#0a111c;border-color:var(--line);color:var(--text)}
+.rack-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rack-hint{font-size:10px;color:var(--muted);margin-top:-2px}
+.rack-result{display:grid;grid-template-columns:1fr;gap:14px;align-items:start}
+.rack-3d{position:relative;height:460px;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(180deg,#e9eef5 0%,#f6f8fb 55%,#d9dde2 100%);display:none}
+.rack-3d.ready{display:block}
+[data-theme="dark"] .rack-3d{background:linear-gradient(180deg,#1a2333 0%,#283246 55%,#3a4250 100%)}
+.rack-3d canvas{display:block;touch-action:none;cursor:grab}
+.rack-3d-help{position:absolute;left:10px;bottom:8px;font-size:10px;color:#475569;background:rgba(255,255,255,.75);padding:4px 8px;border-radius:8px;pointer-events:none}
+[data-theme="dark"] .rack-3d-help{background:rgba(10,17,28,.7);color:#a8b7ca}
+.rack-3d-reset{position:absolute;right:10px;top:10px;height:30px;font-size:11px}
+.rack-hidden{display:none!important}
+.rack-mem details{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:var(--surface-2)}
+.rack-mem summary{cursor:pointer;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px;list-style:none}
+.rack-mem summary::-webkit-details-marker{display:none}
+.rack-mem summary:before{content:"▸";color:var(--muted);transition:.15s}
+.rack-mem details[open] summary:before{transform:rotate(90deg)}
+.rack-mem summary b{font-size:13px}
+.rack-mem summary .sum-r{margin-left:auto;color:var(--muted);font-size:11px}
+.rack-mem .steps{padding:4px 16px 14px 16px;display:grid;gap:8px}
+.rack-mem .step{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start}
+.rack-mem .step i{font-style:normal;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-size:11px;font-weight:800;background:var(--primary-50);color:var(--primary)}
+.rack-mem .step h5{margin:2px 0 3px;font-size:12px}
+.rack-mem .step p{margin:0;font-size:11px;color:var(--muted);line-height:1.5}
+.rack-mem .f{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--primary);border-radius:8px;padding:7px 10px;margin-top:4px;overflow-x:auto;white-space:nowrap}
+.rack-mem .f.ok{border-left-color:var(--success)}.rack-mem .f.bad{border-left-color:var(--danger)}.rack-mem .f.warn{border-left-color:var(--warning)}
+.rack-mem .inputs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.rack-mem .inputs span{font-size:11px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
+.rack-mem-btn{height:26px;padding:0 9px;font-size:10px;border-radius:7px;border:1px solid var(--line);background:transparent;color:var(--primary);font-weight:800;cursor:pointer}
+.rack-flag{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:5px 9px;border-radius:8px;font-size:11px;font-weight:800}
+.rack-flag.ex{background:var(--danger-bg);color:var(--danger)}.rack-flag.pend{background:var(--warning-bg);color:var(--warning)}.rack-flag.conf{background:var(--success-bg);color:var(--success)}
+.rack-note{margin-top:8px;font-size:11px;line-height:1.5;color:var(--warning)}
+.rack-src{font-size:12px;line-height:1.6}
+.rack-src h4{font-size:12px;margin:16px 0 6px}
+.rack-src ul{margin:0;padding-left:18px}.rack-src li{margin:3px 0}
+.rack-src a{color:var(--primary)}
+.rack-src .table td{vertical-align:top;line-height:1.45}
+.rack-st{display:inline-block;font-size:9px;font-weight:800;padding:3px 7px;border-radius:999px;white-space:nowrap}
+.rack-st.ok{background:var(--success-bg);color:var(--success)}.rack-st.mid{background:var(--warning-bg);color:var(--warning)}.rack-st.no{background:var(--danger-bg);color:var(--danger)}
+.rack-verdict{padding:16px 18px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);margin-bottom:14px}
+.rack-verdict small{display:block;font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.rack-verdict strong{display:block;font-size:26px;letter-spacing:-.6px;margin:4px 0}
+.rack-verdict span{font-size:12px;color:var(--muted)}
+.rack-verdict.ok strong{color:var(--success)}.rack-verdict.bad strong{color:var(--danger)}
+.rack-visual{display:flex;flex-direction:column;gap:0;border-left:6px solid #f97316;border-right:6px solid #f97316;padding:0 6px;background:linear-gradient(var(--surface-2),var(--surface-2))}
+.rack-cell{border-bottom:5px solid #0066f9;padding:8px 6px 6px;min-height:46px;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.rack-cell b{font-size:11px}.rack-cell em{font-style:normal;font-size:10px;color:var(--muted)}
+.rack-cell .pl{display:flex;gap:4px}.rack-cell .pl i{flex:1;height:16px;border-radius:3px;background:var(--surface-3)}
+.rack-cell.ok .pl i{background:#16a34a}.rack-cell.warn .pl i{background:#d97706}.rack-cell.bad .pl i{background:#dc2626}.rack-cell.out .pl i{background:repeating-linear-gradient(45deg,#64748b 0 4px,transparent 4px 8px)}
+.rack-floor{height:6px;background:#475569;border-radius:0 0 4px 4px}
+.rack-levels{display:grid;gap:6px;margin-bottom:10px}
+.rack-levels .lv{display:grid;grid-template-columns:44px 1fr 1fr 32px;gap:6px;align-items:center}
+.rack-levels .lv span{font-size:11px;font-weight:800;color:var(--muted)}
+.rack-levels .lv input{height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;font-size:12px;width:100%;background:white;color:var(--text)}
+.rack-levels .head span{font-size:9px;text-transform:uppercase;letter-spacing:.07em}
+.rack-icon-btn{height:34px;width:32px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--muted)}
+.rack-icon-btn:hover{color:var(--danger);border-color:var(--danger)}
+.rack-eq-list{display:grid;gap:8px}
+.rack-eq-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
+.rack-eq-item strong{font-size:12px;display:block}.rack-eq-item span{font-size:10px;color:var(--muted)}
+.rack-eq-item .acts{display:flex;gap:6px}.rack-eq-item .btn{height:32px;font-size:11px}
+.rack-eq-editor{margin-top:14px;padding:14px;border:1px dashed var(--line);border-radius:12px}
+.rack-eq-editor textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace}
+.rack-warning{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:var(--warning-bg);color:#92400e;font-size:11px;line-height:1.5;margin-bottom:16px;border:1px solid rgba(217,119,6,.25)}
+[data-theme="dark"] .rack-warning{background:rgba(251,191,36,.08);color:#fcd34d}
+.rack-section-gap{margin-top:16px}
+.rack-tag{display:inline-block;font-size:9px;font-weight:800;padding:3px 7px;border-radius:999px;background:var(--surface-3);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+@media(max-width:1180px){.rack-grid{grid-template-columns:1fr}}
+@media(max-width:860px){.rack-visual{max-width:260px}.rack-3d{height:360px}}
+@media(max-width:560px){.rack-row2{grid-template-columns:1fr}.rack-eq-item{flex-direction:column;align-items:flex-start}}
+</style>
 </head>
 <body>
-<div class="shell">
-<aside class="sidebar" aria-label="Menu principal">
-  <div class="brand"><img src="logo.png" width="210" height="55" alt="Sesé"><div><b>MEDEPALLET</b><span>Engenharia e segurança</span></div></div>
-  <button class="mobile-menu" id="menuToggle" type="button" aria-expanded="false" aria-controls="nav">☰ <span>Menu de navegação</span><span id="menuArrow" aria-hidden="true">▾</span></button>
-  <nav id="nav" aria-label="Páginas">
-    <a href="#consulta" data-page="consulta"><span class="nav-icon">▤</span> Consulta de carga</a>
-    <a href="#resultados" data-page="resultados"><span class="nav-icon">▥</span> Resultados por nível</a>
-    <a href="#equipamentos" data-page="equipamentos"><span class="nav-icon">▣</span> Empilhadeiras</a>
-    <a href="#estrutura" data-page="estrutura"><span class="nav-icon">▦</span> Estrutura e piso</a>
-    <a href="#comparativo" data-page="comparativo"><span class="nav-icon">≡</span> Comparativo</a>
-    <a href="#memoria" data-page="memoria"><span class="nav-icon">∑</span> Memória de cálculo</a>
-    <a href="#orientacoes" data-page="orientacoes"><span class="nav-icon">ⓘ</span> Segurança</a>
-  </nav>
-  <div class="sidebar-foot"><span>Versão 2.2 · 17/12/2026</span><button class="btn secondary theme" id="themeToggle" type="button">Tema claro</button></div>
-</aside>
-<main id="main">
-  <header class="topbar"><div class="breadcrumb" id="breadcrumb">Consulta de carga</div><span class="mode-pill" id="modePill">Consulta técnica</span></header>
-  <div class="banner safety" role="note"><span class="banner-icon" aria-hidden="true">⚠</span><div><b>Consulta técnica. Sem autorização de movimentação.</b><br><span>Use somente dados documentados da instalação, do fabricante e do equipamento. O responsável pela operação deve validar as condições reais antes de movimentar.</span></div></div>
-  <div id="storageAlert" class="banner warning" hidden></div>
-  <div id="modeAlert" class="banner warning" hidden></div>
-  <section class="page" id="page-consulta" aria-labelledby="title-consulta">
-    <div class="page-head"><div><h1 id="title-consulta" tabindex="-1">Porta-paletes: peso × altura</h1><p>Escolha a empilhadeira, informe a carga e veja os níveis do módulo.</p></div><button class="btn secondary" id="demoBtn" type="button">Testar com exemplo</button></div>
-    <div class="quick-grid">
-      <div class="panel quick-form">
-        <div class="quick-tabs"><button class="btn primary" id="singleTab" type="button" aria-pressed="true">Palete individual</button><button class="btn secondary" id="groupTab" type="button" aria-pressed="false">Conjunto de paletes</button></div>
-        <label>Equipamento<select id="machineSelect"></select></label>
-        <div class="summary-field"><span>Módulo consultado</span><b id="rackLabel">Não cadastrado</b><a href="#estrutura">Configurar níveis e capacidades</a></div>
-        <div id="machineNotice" class="hint"></div>
-        <form id="queryForm" novalidate><div id="quickWeight"></div><details class="info" id="quickMeasures"><summary>Dimensões e condições da carga</summary><p>Base inicial de 1.000 × 1.200 mm, editável. Confirme as medidas e os centros de gravidade reais; a base não determina automaticamente o centro.</p><div class="form-grid query-grid" id="queryFields"></div></details></form>
-        <div id="groupEditor" hidden><div class="panel-head"><div><h2>Paletes do conjunto</h2><p>Um item por palete. Largura e profundidade globais editáveis em Dimensões e condições da carga. A lista é mantida nesta sessão; imprima o resultado para registrar.</p></div></div><div id="groupItems" class="stack"></div><button id="addPallet" class="btn secondary" type="button">+ Adicionar palete</button></div>
-        <details class="info" id="quickOccupancy"><summary>Ocupação atual e conferência de segurança</summary><p>Informe os pesos existentes; zero somente após confirmar a posição vazia. Não altera o inventário ao simular uma distribuição.</p><div id="occupancyFields" class="stack"></div><div class="check-wrap"><label class="check"><input type="checkbox" id="queryChecked"><span>Conferi os dados e condições reais.</span></label></div></details>
-        <div id="queryFeedback" role="status" class="hint"></div><div class="actions"><button class="btn primary large" id="evaluateBtn" type="button">Consultar níveis</button></div>
-        <div id="steps" class="steps" hidden></div>
-      </div>
-      <div class="panel quick-output"><h2 id="quickTitle">Resultado por nível</h2><div id="quickResult" class="stack"></div><div id="rackFront" class="rack-front"></div><div class="visual-panel"><div class="panel-head"><div><h2>Vista 3D esquemática</h2><p>Representação dos paletes e níveis em 3D. As alternativas individuais são independentes; o desenho não valida as dimensões da estrutura ou colisões.</p></div><button id="show3d" class="btn secondary" type="button" aria-expanded="false">Abrir vista 3D</button></div><div id="visualWrap" hidden><div class="rack-3d" id="rack3d"><span class="rack-3d-help">Arraste para girar · pinça para zoom</span><button class="btn secondary rack-3d-reset" type="button" id="reset3d">Centralizar</button></div><div id="rackVisualWrap" class="fallback"></div></div></div><div class="actions"><button class="btn secondary" id="printQuick" type="button">Imprimir / salvar PDF</button><a id="quickDetailLink" class="btn secondary" href="#resultados">Detalhes e cálculo</a></div></div>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <div class="brand-logo-card"><img src="data:image/png;base64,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" alt="Sesé"></div>
+      <div class="brand-caption"><span>Porta-pallet</span><i aria-hidden="true"></i></div>
     </div>
+    <div class="nav-label">Operação</div>
+    <nav class="nav">
+      <button class="active" data-page="rack" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 21V3M20 21V3M4 8h16M4 14h16"/><rect x="7" y="4.5" width="4" height="3.5" rx=".5"/><rect x="13" y="10.5" width="4" height="3.5" rx=".5"/></svg>Porta-pallet</button>
+    </nav>
+  </aside>
 
-    <div class="panel"><h2>Comparativo por equipamento</h2><p>Consulta de capacidade da máquina; não substitui a conferência estrutural.</p><div id="quickCompare" class="stack"></div></div>
-  </section>
-  <section class="page" id="page-resultados" aria-labelledby="title-resultados" hidden>
-    <div class="page-head"><div><p class="eyebrow">RESULTADOS</p><h1 id="title-resultados" tabindex="-1">Consulta por nível</h1><p>As alternativas são avaliadas individualmente com a ocupação informada.</p></div><div class="actions header-actions"><a href="#memoria" class="btn primary">Memória de cálculo</a><a href="#consulta" class="btn secondary">Revisar carga</a></div></div>
-    <div id="resultSummary" class="result-summary" role="status"></div>
-    <div id="resultTotals" class="stat-grid"></div>
-    <div id="resultAlerts" class="stack"></div>
-    <div class="panel"><div class="panel-head"><div><h2>Posições do módulo</h2><p>As posições propostas correspondem às primeiras vagas disponíveis em cada alternativa.</p></div></div><div id="resultRows" class="result-list"></div></div>
-  </section>
-  <section class="page" id="page-equipamentos" aria-labelledby="title-equipamentos" hidden>
-    <div class="page-head"><div><p class="eyebrow">CADASTRO</p><h1 id="title-equipamentos" tabindex="-1">Empilhadeiras</h1><p>Cadastre as faixas de capacidade do diagrama aplicável à configuração real.</p></div><button class="btn primary" id="newMachine" type="button">+ Novo equipamento</button></div>
-    <div class="panel"><div id="machineList" class="stack"></div></div>
-    <div class="panel" id="machineEditor" hidden>
-      <div class="panel-head"><div><h2 id="machineTitle">Novo equipamento</h2><p>Use uma identificação única e dados da placa. Nenhuma capacidade será extrapolada.</p></div><button class="btn secondary" id="cancelMachine" type="button">Fechar</button></div>
-      <form id="machineForm" novalidate><div id="machineFields" class="form-grid"></div>
-      <div class="field curve-field"><label for="m-curve">Faixas documentadas de capacidade</label><span class="hint">Uma faixa por linha. Colunas: altura inicial (mm); altura final (mm); centro horizontal (mm); capacidade (kg). Não use separador de milhar. Para valores pontuais, repita a altura inicial e final.</span><textarea id="m-curve" name="curve" rows="6" spellcheck="false" placeholder="0;6000;600;1400&#10;6001;6500;600;1300"></textarea><div class="hint">As linhas acima são apenas um exemplo de preenchimento. Use intervalos somente quando a documentação da máquina os autorizar. Capacidade zero é aceita como restrição.</div><div id="curvePreview"></div></div>
-      <div id="machineErrors" class="stack"></div>
-      <div class="check-wrap"><label class="check"><input id="machineReview" type="checkbox"><span>Conferi a placa, a identificação, a configuração, os limites horizontais e verticais do centro de carga e todas as faixas. Estas capacidades correspondem exatamente às condições cadastradas.</span></label></div>
-      <div class="actions"><button class="btn secondary" id="saveMachineDraft" type="button">Salvar pendente</button><button class="btn primary" id="saveMachineReview" type="button">Registrar conferência</button></div>
-      </form>
-    </div>
-  </section>
-  <section class="page" id="page-estrutura" aria-labelledby="title-estrutura" hidden>
-    <div class="page-head"><div><p class="eyebrow">CADASTRO</p><h1 id="title-estrutura" tabindex="-1">Estrutura e piso</h1><p>Um cadastro corresponde a um módulo e à configuração documentada.</p></div></div>
-    <div class="panel"><div class="panel-head"><div><h2>Identificação e limites globais</h2><p>Limites de uso definidos pela engenharia. Consulte o projeto e a inspeção vigente.</p></div><span id="structureBadge" class="badge pending">Pendente</span></div><form id="structureForm" novalidate><div class="form-grid" id="structureFields"></div>
-    <div class="field"><label>Configurações de máquina autorizadas nos documentos da instalação</label><div id="machineLinks" class="stack"></div></div>
-    <div class="check-wrap"><label class="check"><input id="s-pattern" type="checkbox"><span>O projeto admite o padrão de apoio, todas as posições, carregamento parcial e distribuição de pesos dentro dos limites cadastrados. Os limites do módulo já consideram a configuração instalada, os módulos vizinhos, o piso, as ancoragens e as ações das máquinas autorizadas.</span></label></div></form></div>
-    <div class="panel"><div class="panel-head"><div><h2>Níveis e posições</h2><p>Separe piso e longarinas. Informe capacidade por posição e total por nível, incluindo as dimensões máximas com as folgas previstas.</p></div><button id="addLevel" class="btn primary" type="button">+ Adicionar nível</button></div>
-    <div id="levelFields" class="stack"></div>
-    <div id="structureErrors" class="stack"></div>
-    <div class="check-wrap"><label class="check"><input type="checkbox" id="structureReview"><span>Conferi os documentos, as medidas e capacidades do módulo, a resistência do piso (inclusive bases e rodas), a inspeção e as folgas de manobra para as configurações selecionadas.</span></label></div>
-    <div class="actions"><button class="btn secondary" id="saveStructureDraft" type="button">Salvar pendente</button><button class="btn primary" id="saveStructureReview" type="button">Registrar conferência</button></div>
-    </div>
-  </section>
-  <section class="page" id="page-comparativo" aria-labelledby="title-comparativo" hidden>
-    <div class="page-head"><div><p class="eyebrow">COMPARATIVO</p><h1 id="title-comparativo" tabindex="-1">Capacidade residual por equipamento</h1><p>Consulta somente da máquina, para o mesmo centro de carga e as elevações informadas. Não indica liberação de posições.</p></div><a class="btn secondary" href="#consulta">Alterar carga</a></div>
-    <div class="panel"><div id="comparison" class="stack"></div></div>
-  </section>
-  <section class="page" id="page-memoria" aria-labelledby="title-memoria" hidden>
-    <div class="page-head"><div><p class="eyebrow">DOCUMENTAÇÃO TÉCNICA</p><h1 id="title-memoria" tabindex="-1">Memória de cálculo e fontes</h1><p>Entenda de onde vêm os limites, como são comparados e por que um nível é bloqueado.</p></div><a href="#resultados" class="btn secondary">Ver resultados</a></div>
-    <div class="panel"><h2>Memória da consulta atual</h2><p>Valores obtidos do mesmo motor de conferência, com os dados atuais do navegador. A consulta é recalculada ao abrir esta página; não é um laudo ou registro assinado.</p>
-      <div id="memoryContext" class="stack"></div>
-      <label for="memoryLevel" class="memory-selector">Nível para detalhar<select id="memoryLevel"></select></label>
-      <div id="memoryCalculation" class="stack" aria-live="polite"></div>
-    </div>
-    <div class="panel">
-      <h2>Como o cálculo funciona</h2><p>As fórmulas abaixo descrevem o motor da MedePallet, não um método de dimensionamento estrutural.</p>
-      <div class="memory-grid">
-        <article class="memory-card"><h3>1. Massa e unidades</h3><div class="formula">P = massa bruta da unidade (kg)</div><p>Inclui material, embalagem, palete e demais itens transportados. A massa deve ser medida ou comprovada. O motor usa centésimos de kg; dimensões e alturas são informadas em mm inteiros. Não é calculado peso a partir do volume.</p></article>
-        <article class="memory-card"><h3>2. Elevação necessária dos garfos</h3><div class="formula">H = h + a</div><p>h = cota do apoio; a = adicional de elevação documentado para a manobra. O motor confronta H com a faixa da máquina e o limite de elevação do endereço.</p></article>
-        <article class="memory-card"><h3>3. Capacidade residual da máquina</h3><div class="formula">C<sub>máq</sub> = capacidade da faixa que contém H e corresponde ao CC horizontal</div><p>Usa somente uma faixa inclusiva de altura da placa da mesma configuração. O centro vertical deve estar dentro da condição documentada. Não interpola, extrapola, corrige por regra de três ou assume um centro de carga padrão.</p></article>
-        <article class="memory-card"><h3>4. Carga do nível</h3><div class="formula">S = soma dos pesos atuais do nível<br>A = n × P<br>S<sub>final</sub> = S + A</div><p>n = quantidade de paletes a adicionar no mesmo nível. Cada posição é informada separadamente. O motor compara S<sub>final</sub> com o limite total do nível e cada massa individual com o limite por posição.</p></article>
-        <article class="memory-card"><h3>5. Saldo do módulo ou piso</h3><div class="formula">R = C<sub>global</sub> − T</div><p>Para longarinas, T é a soma informada de todas as posições elevadas do módulo e C<sub>global</sub> é o limite estrutural. Para piso, usa apenas a ocupação direta e seu limite próprio. A engenharia deve definir limites coerentes entre si, inclusive bases, rodas e módulos vizinhos.</p></article>
-        <article class="memory-card"><h3>6. Limite calculado por palete</h3><div class="formula">C = mín [ C<sub>máq</sub>, C<sub>posição</sub>, (C<sub>nível</sub> − S) / n, R / n ]</div><p>O menor dos quatro limites controla o cenário. As parcelas divididas são arredondadas para baixo ao centésimo de kg; o resultado não é negativo. O resultado final só é exibido no exemplo fictício. Na consulta real, a memória mostra as parcelas disponíveis e não indica vaga nem limite final sem verificação do arranjo aprovado.</p></article>
+  <main class="main">
+    <header class="topbar">
+      <div style="display:flex;align-items:center;gap:10px">
+        <button class="icon-btn mobile-menu" onclick="document.getElementById('sidebar').classList.toggle('open')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+        <div class="top-left"><h1 id="headerTitle">Porta-pallet</h1><p id="headerSubtitle">Peso x altura: até qual nível cada equipamento pode armazenar.</p></div>
       </div>
-      <div class="memory-note"><b>Exemplo puramente didático</b><p>Para dois paletes, suponha capacidade residual de 1.300 kg, limite unitário de 1.000 kg, saldo do nível de 1.800 kg e saldo global de 3.000 kg. O menor valor entre 1.300, 1.000, 900 e 1.500 kg é <b>900 kg por palete</b>. Isso demonstra apenas a aritmética, não a capacidade de uma máquina ou estrutura real.</p></div>
-    </div>
-    <div class="panel"><h2>Critérios de bloqueio</h2>
-      <div class="memory-grid">
-        <article class="memory-card"><h3>Dados pendentes</h3><p>Sem faixa aplicável, identificação, revisão, documentação, vínculo da configuração, pesos por posição ou confirmação da consulta, não há indicação de compatibilidade.</p></article>
-        <article class="memory-card"><h3>Excesso de carga</h3><p>Bloqueio por capacidade residual, posição, nível ou total do módulo/piso, inclusive se alguma carga existente já exceder seu limite. Capacidade zero é uma restrição.</p></article>
-        <article class="memory-card"><h3>Geometria e manobra</h3><p>Verifica vagas e padrão de apoio, largura, profundidade, altura e elevação. Se houver apoio acima, H + altura da carga deve ser menor que sua cota. Esta última é uma barreira adicional, não um cálculo de folga real.</p></article>
-        <article class="memory-card"><h3>Maior cota consultada</h3><p>No exemplo fictício, o maior nível indicado é a maior cota entre as alternativas que passaram nas verificações numéricas; cada cenário é independente. Atualize a ocupação após cada operação. O 3D é apenas esquemático.</p></article>
+      <div class="top-actions">
+        <button class="icon-btn theme-toggle" id="themeToggle" title="Alternar tema" aria-label="Alternar tema claro e escuro" onclick="toggleTheme()">
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+        </button>
       </div>
-      <div class="banner safety"><div><b>Limites do método</b><p>Não dimensiona perfis, ligações, chumbadores, fundações ou lajes; não verifica estabilidade, flambagem, fadiga, impactos, carga de incêndio ou interferências de forma completa. Não aplica um fator de segurança genérico: os limites admissíveis devem vir de projeto e placa aplicáveis. A validação técnica e operacional é obrigatória.</p></div></div>
-    </div>
-    <div class="panel"><h2>Origem dos valores de entrada</h2><p>Uma referência geral não fornece o peso admissível do equipamento ou do módulo específico. Use os documentos primários abaixo.</p>
-      <div class="memory-grid">
-        <article class="memory-card"><h3>Empilhadeira</h3><p>Placa de capacidade e diagrama residual do fabricante para o número de série, mastro, garfos, acessórios e centros de carga realmente utilizados. Registrar documento e revisão no cadastro.</p><a href="#equipamentos">Conferir cadastro da máquina</a></article>
-        <article class="memory-card"><h3>Porta-paletes</h3><p>Projeto, memorial estrutural, placa de carga, configuração instalada e inspeção. O responsável técnico determina capacidades por posição, nível e módulo, dimensões admissíveis e arranjo de apoio.</p><a href="#estrutura">Conferir cadastro da estrutura</a></article>
-        <article class="memory-card"><h3>Piso e circulação</h3><p>Projeto/laudo do piso e avaliação de ações das bases e rodas, incluindo rota e máquinas autorizadas. O limite direto em kg é específico da área de armazenagem, não um valor genérico em kg/m².</p><a href="#estrutura">Conferir documento do piso</a></article>
-        <article class="memory-card"><h3>Carga e ocupação</h3><p>Pesagem, ficha de embalagem, medição dimensional, centro de gravidade efetivo e inventário verificado no local. A ferramenta não determina esses dados automaticamente.</p><a href="#consulta">Conferir dados da consulta</a></article>
+    </header>
+
+    <section class="page active" id="page-rack">
+      <div class="page-title"><div><h2>Porta-pallet · peso x altura</h2><p>Informe o peso do pallet e o equipamento: o sistema mostra até qual nível do porta-pallet a carga pode ser armazenada.</p></div></div>
+      <div class="rack-warning"><span>⚠️</span><div><b>Ferramenta de apoio.</b> Os equipamentos pré-cadastrados são <b>exemplos genéricos</b>: substitua pelos valores da <b>placa de capacidade</b> (diagrama de carga) de cada máquina. O resultado não substitui a placa do equipamento, o projeto/placa de carga do fabricante do porta-pallet nem a NR-11/NR-12. Veja <a href="#rackFontes" style="color:inherit;font-weight:800">Fontes, normas e método</a>.</div></div>
+      <div class="grid rack-grid">
+        <div class="card panel">
+          <div class="panel-head"><div><h3>Dados da carga</h3><span>Os campos são salvos neste navegador</span></div></div>
+          <div class="field"><label>Equipamento</label><select id="rackEquip"></select></div>
+          <div class="field"><label>Peso do pallet (kg)</label><input id="rackWeight" type="number" min="0" step="10" placeholder="Ex.: 1000"></div>
+          <div class="rack-hint" style="margin-bottom:12px">Peso total: carga + o próprio pallet (pese ou use o peso informado pelo fornecedor).</div>
+          <div class="rack-row2">
+            <div class="field"><label>Pallets por nível (vão)</label><input id="rackPallets" type="number" min="1" step="1" value="2"></div>
+            <div class="field"><label>Folga de entrada (mm)</label><input id="rackClearance" type="number" min="0" step="10" value="150"></div>
+          </div>
+          <div class="field"><label>Centro de carga real (mm)</label><input id="rackLoadCenter" type="number" min="1" step="10" value="600"></div>
+          <div class="rack-hint">Metade da profundidade do pallet (1,20 m → 600 mm; 1,00 m → 500 mm). Se for maior que o centro de carga da placa, a capacidade cai proporcionalmente.</div>
+        </div>
+        <div class="card panel">
+          <div class="panel-head"><div><h3>Resultado</h3><span id="rackResultSub">—</span></div></div>
+          <div class="rack-result">
+            <div class="rack-verdict" id="rackVerdict"></div>
+            <div class="rack-3d" id="rack3d"><span class="rack-3d-help">Arraste para girar · role/pinça para zoom · botão direito para mover</span><button class="btn rack-3d-reset" type="button" onclick="window.rack3dView&&window.rack3dView.resetView()">Centralizar</button></div>
+            <div id="rackVisualWrap" style="max-width:240px"><div class="rack-visual" id="rackVisual"></div><div class="rack-floor"></div></div>
+            <div>
+              <div class="table-wrap"><table class="table"><thead><tr><th>Nível</th><th>Altura viga</th><th>Elevação</th><th>Cap. máquina</th><th>Viga (par)</th><th>Máx. por pallet</th><th>Carga no nível</th><th>Margem</th><th>Status</th><th>Memória</th></tr></thead><tbody id="rackTable"></tbody></table></div>
+            </div>
+          </div>
+        </div>
       </div>
-    </div>
-    <div class="panel"><h2>Fontes de informação e referências</h2><p>Referências consultadas em 17/12/2026. As normas orientam requisitos e a validação dos dados; não são tabelas de capacidades genéricas.</p>
-      <h3>Legislação brasileira</h3><ul class="sources">
-        <li><a href="https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-11-atualizada-2016.pdf" target="_blank" rel="noopener">NR-11 · Ministério do Trabalho e Emprego (PDF oficial)</a><span>Itens 11.1.3.2 (indicação de carga admitida no equipamento) e 11.3.1 (limite de carga do piso). Fundamentam a necessidade de limites documentados.</span></li>
-        <li><a href="https://www.gov.br/trabalho-e-emprego/pt-br/acesso-a-informacao/participacao-social/conselhos-e-orgaos-colegiados/comissao-tripartite-partitaria-permanente/normas-regulamentadora/normas-regulamentadoras-vigentes/nr-1" target="_blank" rel="noopener">NR-1 · Ministério do Trabalho e Emprego (página oficial)</a><span>Gerenciamento de riscos ocupacionais e medidas de prevenção. Consultar a redação vigente na data da operação.</span></li>
-      </ul>
-      <h3>Normas técnicas de armazenagem</h3><ul class="sources">
-        <li><a href="https://isma.com.br/nbr-17150/" target="_blank" rel="noopener">ABNT NBR 17150-1 e 17150-2:2024 · Referência ISMA</a><span>Porta-paletes seletivos: projeto e critérios de tolerâncias, deformações e folgas.</span></li>
-        <li><a href="https://cbic.org.br/wp-content/uploads/2026/12/boletim-de-normas-tecnicas-setor-da-construcao-civil-nov-e-dez26.pdf#page=5" target="_blank" rel="noopener">ABNT NBR 17311:2026 · Boletim CBIC, pág. 5</a><span>Publicação sobre inspeção, uso e manutenção de estruturas de armazenagem estática em aço. O boletim confirma a publicação; não é o texto integral da norma.</span></li>
-        <li><a href="https://www.abntcatalogo.com.br/" target="_blank" rel="noopener">Catálogo ABNT</a><span>Consultar edições integrais, escopo e vigência com o responsável técnico. Os textos integrais dessas NBRs não foram utilizados como fonte de valores numéricos.</span></li>
-      </ul>
-      <h3>Orientação técnica complementar</h3><ul class="sources">
-        <li><a href="https://toyota-forklifts.co.uk/guides/residual-capacity-guide/?simplified=1" target="_blank" rel="noopener">Toyota Material Handling · Residual capacity guide</a><span>Conceito de capacidade residual, centro de carga e efeito de acessórios. Não substitui o diagrama da empilhadeira selecionada.</span></li>
-        <li><a href="https://www.safework.nsw.gov.au/resource-library/manufacturing/pallet-racking-guide" target="_blank" rel="noopener">SafeWork NSW · Pallet racking fact sheet</a><span>Guia estrangeiro complementar para uso, inspeção e consideração dos limites de porta-paletes; não é obrigação normativa brasileira.</span></li>
-        <li><a href="https://github.com/antoneli1982/medepallet/blob/main/engine.js" target="_blank" rel="noopener">Código-fonte do motor MedePallet (engine.js)</a><span>Fonte primária da lógica implementada nesta memória. A revisão 2.1 documenta o motor da versão 2.0 sem alterar as fórmulas.</span></li>
-      </ul>
-    </div>
-  </section>
-  <section class="page" id="page-orientacoes" aria-labelledby="title-orientacoes" hidden>
-    <div class="page-head"><div><p class="eyebrow">SEGURANÇA</p><h1 id="title-orientacoes" tabindex="-1">Segurança e rastreabilidade</h1><p>Como interpretar os resultados e manter os cadastros rastreáveis.</p></div></div>
-    <div class="panel"><h2>Antes de movimentar</h2><div class="stack guidance"><p><b>1. Capacidade residual.</b> Consulte a faixa documentada para a altura efetiva dos garfos, o centro de carga horizontal e a condição vertical da máquina. Não há extrapolação, ajuste proporcional ou interpolação.</p><p><b>2. Estrutura e piso.</b> Respeite os limites da posição, do nível, do módulo e da armazenagem direta no piso. A conferência do piso deve considerar as bases, as rodas e as condições de circulação.</p><p><b>3. Geometria.</b> As dimensões e a elevação adicional devem vir do projeto e da condição de manobra. O modelo 3D é esquemático.</p><p><b>4. Condição atual.</b> Confira peso bruto, estabilidade, inspeção, ocupação e interferências a cada consulta. Como cada alternativa é independente, atualize a ocupação depois de qualquer movimentação.</p></div><div class="banner safety"><div><b>O resultado compatível é apenas uma conferência dos dados registrados.</b> A ferramenta não emite laudo, ART, liberação de carga ou autorização operacional. A conferência local não substitui a documentação técnica nem a inspeção por profissional habilitado.</div></div></div>
-    <div class="panel"><h2>Memória de cálculo e fontes</h2><p>Consulte a lógica do motor, as substituições numéricas e a origem das informações na página técnica.</p><a class="btn primary" href="#memoria">Abrir memória de cálculo</a></div>
-    <div class="panel"><h2>Dados e histórico</h2><p>Os cadastros ficam neste navegador. Faça backup antes de trocar de dispositivo. A migração mantém os dados antigos como pendentes e não considera as antigas conferências.</p><div class="actions"><button class="btn secondary" id="exportBackup" type="button">Exportar backup JSON</button><button class="btn secondary" id="downloadLegacy" type="button">Exportar cadastro anterior</button><label class="btn secondary file-label">Importar backup<input type="file" id="importBackup" accept=".json,application/json"></label></div><p class="hint">Importações ficam pendentes de nova conferência. O registro local não comprova assinatura, autenticidade documental ou autorização.</p><details class="info"><summary>Histórico local de alterações</summary><div id="history"></div></details></div>
-  </section>
-  <section id="printReport" hidden></section><footer>MEDEPALLET · Consulta de engenharia e segurança · SESÉ</footer>
-</main>
+
+      <div class="card panel rack-section-gap rack-mem" id="rackMemoria">
+        <div class="panel-head"><div><h3>Memória de cálculo por nível</h3><span>Passo a passo de cada situação, com os números usados no resultado acima</span></div><button class="btn" type="button" onclick="rackMemAll(true)">Abrir todos</button></div>
+        <div id="rackMemInputs" class="inputs"></div>
+        <div id="rackMemList"></div>
+      </div>
+
+      <div class="card panel rack-section-gap">
+        <div class="panel-head"><div><h3>Comparativo entre equipamentos</h3><span>Nível máximo de cada equipamento para o peso informado</span></div></div>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Equipamento</th><th>Tipo</th><th>Elevação máx.</th><th>Cap. nominal</th><th>Nível máximo</th><th>Altura</th></tr></thead><tbody id="rackCompare"></tbody></table></div>
+      </div>
+
+      <div class="grid settings-grid rack-section-gap">
+        <div class="card setting-card">
+          <h3>Porta-pallet (níveis)</h3>
+          <p>Altura da face superior da viga em relação ao piso e capacidade do par de vigas (placa do fabricante). Nível no piso: altura 0 e capacidade em branco.</p>
+          <div class="rack-levels" id="rackLevels"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" onclick="rackAddLevel()">+ Nível</button>
+            <button class="btn ghost" onclick="rackGenerateLevels()">Gerar níveis…</button>
+          </div>
+        </div>
+        <div class="card setting-card">
+          <h3>Equipamentos</h3>
+          <p>Cadastre cada máquina com a tabela da placa de capacidade.</p>
+          <div class="rack-eq-list" id="rackEqList"></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button class="btn primary" onclick="rackEditEquip(-1)">+ Novo equipamento</button>
+            <button class="btn ghost" onclick="rackResetEquip()">Restaurar exemplos</button>
+          </div>
+          <div class="rack-eq-editor" id="rackEqEditor" style="display:none">
+            <div class="field"><label>Nome / modelo</label><input id="rackEqName" maxlength="80" placeholder="Ex.: Retrátil 1,6 t – frota 03"></div>
+            <div class="rack-row2">
+              <div class="field"><label>Tipo</label><select id="rackEqType"><option>Retrátil</option><option>Contrabalançada elétrica</option><option>Contrabalançada GLP</option><option>Contrabalançada diesel</option><option>Empilhadeira patolada</option><option>Trilateral</option><option>Outro</option></select></div>
+              <div class="field"><label>Centro de carga da placa (mm)</label><input id="rackEqCC" type="number" min="1" step="10" value="600"></div>
+            </div>
+            <div class="rack-row2">
+              <div class="field"><label>Origem dos dados</label><select id="rackEqOrigin"><option value="exemplo">Exemplo (não usar na operação)</option><option value="pendente">Cadastrado – ainda não conferido</option><option value="conferido">Conferido com a placa da máquina</option></select></div>
+              <div class="field"><label>Identificação (frota / nº de série)</label><input id="rackEqId" maxlength="60" placeholder="Ex.: EMP-03 / SN 123456"></div>
+            </div>
+            <div class="field"><label>Data da conferência com a placa</label><input id="rackEqDate" type="date"></div>
+            <div class="field"><label>Tabela da placa: altura de elevação (mm) ; capacidade (kg) — uma linha por faixa</label><textarea id="rackEqTable" placeholder="6000;1600&#10;8000;1400&#10;9500;1150"></textarea></div>
+            <div class="rack-hint" style="margin-bottom:12px">Cada linha vale até aquela altura. A última altura é a elevação máxima. Ex.: "8000;1400" = até 8,0 m levanta 1.400 kg. Se a placa tiver curva para o centro de carga real (ex.: 600 mm), cadastre essa curva e informe o mesmo valor no centro de carga: assim não há redução estimada.</div>
+            <div style="display:flex;gap:8px"><button class="btn primary" onclick="rackSaveEquip()">Salvar equipamento</button><button class="btn ghost" onclick="rackCloseEditor()">Cancelar</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card panel rack-section-gap rack-src" id="rackFontes">
+        <div class="panel-head"><div><h3>Fontes, normas e método</h3><span>O que vem de norma, o que vem da placa e o que é critério interno</span></div></div>
+        <p><b>Resumo honesto:</b> nenhuma norma fornece os números dos equipamentos ou das vigas. Eles têm que vir da <b>placa de capacidade de cada máquina</b> e da <b>placa/projeto do fabricante do porta-pallet</b>. Os equipamentos pré-cadastrados são <b>valores fictícios de exemplo</b>. As normas abaixo sustentam o <b>método</b> de cálculo, não os números.</p>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Regra usada no cálculo</th><th>Base / fonte</th><th>Situação</th></tr></thead>
+          <tbody>
+            <tr><td>Capacidade da máquina em cada altura = valor da <b>placa/diagrama de carga</b>. Entre dois pontos da tabela usa-se a faixa de cima (menor capacidade), sem interpolar.</td><td>NR-11: carga máxima de trabalho indicada no equipamento. ISO 3691-1:2011 (segurança de empilhadeiras; placa de capacidade). Não interpolar é uma escolha conservadora do próprio app.</td><td><span class="rack-st ok">método com base</span></td></tr>
+            <tr><td>Redução pelo centro de carga: <b>cap. real ≈ cap. placa × CC placa ÷ CC real</b> (só reduz, nunca aumenta).</td><td>Aproximação usada pela OSHA e por fornecedores de empilhadeiras. Eles mesmos alertam que não vale para retrátil nem para elevações acima de ~2 pallets: nesses casos vale a curva do fabricante.</td><td><span class="rack-st mid">estimativa</span></td></tr>
+            <tr><td>Peso × pallets por nível ≤ capacidade do par de longarinas.</td><td>Princípio de engenharia: não exceder a capacidade da placa/projeto da estrutura. As normas de porta-paletes (ABNT NBR 15524-2, série NBR 17150) tratam do tema, mas o texto delas não foi lido para confirmar a redação.</td><td><span class="rack-st mid">princípio – norma não lida</span></td></tr>
+            <tr><td>Folga de entrada de 150 mm (elevação = altura da viga + folga).</td><td>Critério operacional interno, editável. Folgas da estrutura: EN 15620 (item 6.4.2) e ABNT NBR 17150-2. O valor exato dessas normas não foi conferido.</td><td><span class="rack-st no">critério interno</span></td></tr>
+            <tr><td>"OK – no limite" quando sobra menos de 10% de capacidade.</td><td>Critério interno de alerta. Não vem de norma.</td><td><span class="rack-st no">critério interno</span></td></tr>
+            <tr><td>Equipamentos e vigas pré-cadastrados (capacidades, alturas, 2.000 kg/par).</td><td>Nenhuma: são números de exemplo.</td><td><span class="rack-st no">exemplo – substituir</span></td></tr>
+          </tbody>
+        </table></div>
+
+        <h4>Normas e referências</h4>
+        <ul>
+          <li><b>NR-11 – Transporte, movimentação, armazenagem e manuseio de materiais</b> (Ministério do Trabalho). Item 11.1.3.2: "Em todo o equipamento será indicado, em lugar visível, a carga máxima de trabalho permitida." Citação obtida por busca, sem leitura direta do PDF. A numeração mudou entre versões e há revisão em consulta pública: confira o texto vigente no gov.br. <a href="https://www.gov.br/trabalho-e-emprego/pt-br/outros/lixeira/images/Documentos/SST/NR/NR-11-Anexo-I-atualizado-2016.pdf" target="_blank" rel="noopener">PDF NR-11 (versão arquivada, 2016)</a> · <a href="https://www.gov.br/participamaisbrasil/consulta-publica-revisao-da-nr11" target="_blank" rel="noopener">consulta pública da revisão</a></li>
+          <li><b>ABNT NBR 15524-1 e 15524-2 – Sistemas de armazenagem / porta-paletes seletivos</b>: projeto, cálculo, montagem, folgas, corredores e inspeções. Há indicação de edição de 2024. Norma paga, texto integral não lido. <a href="https://www.target.com.br/produtos/normas-tecnicas/40478/nbr15524-2-sistema-de-armazenagem-parte-2-diretrizes-para-o-uso-de-estruturas-tipo-porta-paletes-seletivos" target="_blank" rel="noopener">catálogo</a> · <a href="https://www.normas.com.br/visualizar/artigo-tecnico/4811/o-uso-de-estruturas-tipo-porta-paletes-seletivos-em-sistemas-de-armazenagem" target="_blank" rel="noopener">artigo técnico</a></li>
+          <li><b>ABNT NBR 17150 (partes 1 e 2, 2024) – Estrutura de armazenagem estática tipo porta-paletes</b>, incluindo tolerâncias, deformações e folgas. Confirme na ABNT se substitui partes da NBR 15524. <a href="https://normas.com.br/produto/normas-brasileiras-e-mercosul/pesquisar/cee-069/sistemas-de-armazenagem/1" target="_blank" rel="noopener">normas do comitê CEE-069</a></li>
+          <li><b>ISO 3691-1:2011 – Industrial trucks: safety requirements and verification</b> (placa de capacidade, capacidade em função de altura e centro de carga). Norma paga. <a href="https://www.iso.org/standard/52163.html" target="_blank" rel="noopener">iso.org</a></li>
+          <li><b>EN 15620:2021 – Steel static storage systems: tolerances, deformations and clearances</b>. As folgas no vão estão no item 6.4.2. <a href="https://standards.iteh.ai/catalog/standards/cen/d6a00fe1-0d72-4dc1-a3fe-2c8d204c9eea/en-15620-2021" target="_blank" rel="noopener">catálogo CEN</a></li>
+          <li><b>OSHA – Powered Industrial Trucks, Load composition</b>: centro de carga e redução de capacidade. <a href="https://osha.gov/etools/powered-industrial-trucks/load-handling/load-composition" target="_blank" rel="noopener">osha.gov</a> · <a href="https://osha.gov/etools/powered-industrial-trucks/types-fundamentals/parts/name-plate" target="_blank" rel="noopener">placa de identificação</a></li>
+          <li><b>Summit Handling – Forklift derate calculator</b>: fórmula proporcional e suas limitações (retrátil, mais de 2 pallets de altura). <a href="https://summithandling.com/resources/forklift-derate-calculator" target="_blank" rel="noopener">summithandling.com</a></li>
+        </ul>
+
+        <h4>Como garantir que o resultado está correto</h4>
+        <ul>
+          <li>Para cada máquina: fotografe a placa de capacidade, cadastre a tabela altura × capacidade <b>no centro de carga real</b> do seu pallet, informe frota/série e data, e marque <b>"Conferido com a placa"</b>.</li>
+          <li>Para o porta-pallet: use a altura real de cada longarina e a capacidade por par de vigas da <b>placa de carga da estrutura</b> (fornecida pelo fabricante).</li>
+          <li>Equipamentos com implemento (garfo telescópico, clamp, posicionador) têm capacidade própria na placa. Use a placa com o implemento.</li>
+          <li>Em caso de dúvida, vale sempre o menor valor entre placa da máquina e placa da estrutura. Peça validação ao fabricante e ao responsável técnico (engenheiro).</li>
+        </ul>
+      </div>
+    </section>
+  </main>
 </div>
-<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div class="toast-stack" id="toastStack"></div>
+
+<script type="module" src="rack3d.js"></script>
+<script>
+const THEME_KEY='actionflow_theme';
+function currentTheme(){return document.documentElement.dataset.theme==='light'?'light':'dark'}
+function syncThemeControl(){
+  const btn=document.getElementById('themeToggle');
+  if(!btn)return;
+  const dark=currentTheme()==='dark';
+  btn.title=dark?'Mudar para tema claro':'Mudar para tema escuro';
+  btn.setAttribute('aria-label',btn.title);
+}
+function setTheme(theme,notify=false){
+  const next=theme==='light'?'light':'dark';
+  document.documentElement.dataset.theme=next;
+  try{localStorage.setItem(THEME_KEY,next)}catch(e){}
+  syncThemeControl();
+  if(notify)toast(next==='dark'?'Tema escuro ativado.':'Tema claro ativado.');
+}
+function toggleTheme(){setTheme(currentTheme()==='dark'?'light':'dark',true)}
+function clone(v){return JSON.parse(JSON.stringify(v))}
+const esc=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+function toast(msg,type='success'){const el=document.createElement('div');el.className='toast '+type;el.innerHTML=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M8 12l2.5 2.5L16 9"/></svg><span>${esc(msg)}</span>`;document.getElementById('toastStack').appendChild(el);setTimeout(()=>el.remove(),3600)}
+document.querySelector('.nav button[data-page="rack"]').addEventListener('click',()=>document.getElementById('sidebar').classList.remove('open'));
+/* ===== Porta-pallet: peso x altura ===== */
+const RACK_KEY='gplog_rack_v1';
+// Exemplos genéricos — devem ser substituídos pelos dados da placa de capacidade de cada máquina.
+const RACK_DEFAULT_EQUIP=[
+  {name:'Retrátil 1,4 t – 8,5 m (exemplo)',origem:'exemplo',type:'Retrátil',cc:600,table:[[6000,1400],[7000,1250],[8000,1050],[8500,900]]},
+  {name:'Retrátil 1,6 t – 10,5 m (exemplo)',origem:'exemplo',type:'Retrátil',cc:600,table:[[6500,1600],[8000,1400],[9500,1150],[10500,950]]},
+  {name:'Retrátil 2,0 t – 12,5 m (exemplo)',origem:'exemplo',type:'Retrátil',cc:600,table:[[7000,2000],[9000,1700],[11000,1300],[12500,1000]]},
+  {name:'Contrabalançada elétrica 1,8 t – 4,8 m (exemplo)',origem:'exemplo',type:'Contrabalançada elétrica',cc:500,table:[[3300,1800],[4300,1650],[4800,1500]]},
+  {name:'Contrabalançada GLP 2,5 t – 4,5 m (exemplo)',origem:'exemplo',type:'Contrabalançada GLP',cc:500,table:[[3000,2500],[4000,2300],[4500,2100]]},
+  {name:'Contrabalançada diesel 3,0 t – 6,0 m (exemplo)',origem:'exemplo',type:'Contrabalançada diesel',cc:500,table:[[3000,3000],[4500,2700],[6000,2200]]},
+  {name:'Empilhadeira patolada 1,2 t – 5,4 m (exemplo)',origem:'exemplo',type:'Empilhadeira patolada',cc:600,table:[[3000,1200],[4500,1000],[5400,800]]},
+  {name:'Trilateral 1,5 t – 12,0 m (exemplo)',origem:'exemplo',type:'Trilateral',cc:600,table:[[8000,1500],[10000,1350],[12000,1100]]}
+];
+const RACK_OLD_DEFAULT_LEVELS=[{h:0,cap:''},{h:1800,cap:2000},{h:3600,cap:2000},{h:5400,cap:2000},{h:7200,cap:2000},{h:9000,cap:2000}];
+const RACK_DEFAULT_LEVELS=[{h:0,cap:''},{h:1800,cap:2000},{h:3600,cap:2000},{h:5400,cap:2000},{h:7200,cap:2000},{h:9000,cap:2000},{h:10800,cap:2000}];
+let rackState=null,rackEditing=-1;
+function rackLoad(){try{const s=JSON.parse(localStorage.getItem(RACK_KEY)||'null');if(s&&Array.isArray(s.equip)&&Array.isArray(s.levels)){if(JSON.stringify(s.levels)===JSON.stringify(RACK_OLD_DEFAULT_LEVELS))s.levels=clone(RACK_DEFAULT_LEVELS);rackState=s;return}}catch(e){}rackState={equip:clone(RACK_DEFAULT_EQUIP),levels:clone(RACK_DEFAULT_LEVELS),inputs:{equip:0,weight:'',pallets:2,clearance:150,loadCenter:600}}}
+function rackSave(){try{localStorage.setItem(RACK_KEY,JSON.stringify(rackState))}catch(e){}}
+const rackNum=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
+const rackFmt=n=>Math.round(n).toLocaleString('pt-BR');
+const rackM=mm=>(mm/1000).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
+function rackSortedTable(eq){return eq.table.filter(r=>r[0]>0&&r[1]>0).slice().sort((a,b)=>a[0]-b[0])}
+function rackMaxLift(eq){const t=rackSortedTable(eq);return t.length?t[t.length-1][0]:0}
+// Capacidade conservadora: usa a primeira faixa da tabela com altura >= elevação (sem interpolar para cima).
+function rackBandAt(eq,lift){const t=rackSortedTable(eq);for(let i=0;i<t.length;i++){if(lift<=t[i][0])return {to:t[i][0],from:i?t[i-1][0]:0,cap:t[i][1]}}return null}
+function rackCapAt(eq,lift){const t=rackSortedTable(eq);for(const r of t){if(lift<=r[0])return r[1]}return null}
+function rackEvaluate(eq,inp){
+  const w=rackNum(inp.weight),pal=Math.max(1,Math.floor(rackNum(inp.pallets)||1)),clr=Math.max(0,rackNum(inp.clearance)||0),lc=rackNum(inp.loadCenter);
+  const ccF=(eq&&lc>0&&eq.cc>0)?Math.min(1,eq.cc/lc):1;
+  const hasW=isFinite(w)&&w>0;
+  const levels=rackState.levels.map((l,i)=>({idx:i+1,h:rackNum(l.h)||0,beamCap:rackNum(l.cap)})).sort((a,b)=>a.h-b.h).map((l,i)=>({...l,idx:i+1}));
+  let maxOk=0,broken=false;
+  const rows=levels.map(l=>{
+    const lift=l.h+clr;const raw=eq?rackCapAt(eq,lift):null;const cap=raw==null?null:raw*ccF;
+    const hasBeam=l.beamCap>0;const beamPer=hasBeam?l.beamCap/pal:null;
+    // Peso máximo por pallet neste nível = menor entre máquina e viga (por pallet)
+    const lim=[cap,beamPer].filter(x=>x!=null&&isFinite(x));const maxPallet=(eq&&cap==null)?null:(lim.length?Math.min(...lim):null);
+    const beamLoad=hasW?w*pal:NaN;
+    let st,label,margin=null;
+    if(eq&&cap==null){st='out';label='Fora de alcance'}
+    else if(!hasW){st='none';label='Informe o peso'}
+    else if(eq&&w>cap){st='bad';label='Acima da capacidade'}
+    else if(hasBeam&&beamLoad>l.beamCap){st='bad';label='Viga excedida'}
+    else{
+      const ms=[];if(eq)ms.push((cap-w)/cap);if(hasBeam)ms.push((l.beamCap-beamLoad)/l.beamCap);
+      margin=ms.length?Math.min(...ms):null;
+      if(margin==null){st='ok';label='OK – piso'}else if(margin<0.10){st='warn';label='OK – no limite'}else{st='ok';label='OK'}
+    }
+    const pass=st==='ok'||st==='warn';
+    if(pass&&!broken)maxOk=l.idx;else broken=true;
+    return {...l,lift,cap,beamPer,maxPallet,beamLoad,st,label,margin};
+  });
+  return {rows,maxOk,ccF,w,pal};
+}
+function rackBadge(st,label){const cls={ok:'b-done',warn:'b-soon',bad:'b-overdue',out:'b-none',none:'b-none'}[st];return `<span class="badge ${cls}">${esc(label)}</span>`}
+function rackReadInputs(){const i=rackState.inputs;const before=JSON.stringify(i);{const x=parseInt(document.getElementById('rackEquip').value);i.equip=isNaN(x)?0:x}i.weight=document.getElementById('rackWeight').value;i.pallets=document.getElementById('rackPallets').value;i.clearance=document.getElementById('rackClearance').value;i.loadCenter=document.getElementById('rackLoadCenter').value;if(JSON.stringify(i)===before)return;rackSave();rackRenderResult()}
+function renderRack(){
+  if(!rackState)rackLoad();const i=rackState.inputs;
+  if(i.equip>=rackState.equip.length)i.equip=rackState.equip.length?0:-1;
+  document.getElementById('rackEquip').innerHTML='<option value="-1">Sem equipamento — só o porta-pallet</option>'+rackState.equip.map((e,k)=>`<option value="${k}">${esc(e.name)}</option>`).join('');
+  document.getElementById('rackEquip').value=String(i.equip);
+  document.getElementById('rackWeight').value=i.weight;document.getElementById('rackPallets').value=i.pallets;document.getElementById('rackClearance').value=i.clearance;document.getElementById('rackLoadCenter').value=i.loadCenter;
+  rackRenderLevels();rackRenderEquipList();rackRenderResult();
+}
+function rackRenderResult(){
+  const eq=rackState.inputs.equip>=0?rackState.equip[rackState.inputs.equip]:null;const ev=rackEvaluate(eq,rackState.inputs);
+  document.getElementById('rackResultSub').textContent=eq?`${eq.name} · elevação máx. ${rackM(rackMaxLift(eq))} · CC placa ${eq.cc} mm`:'Sem equipamento — verificando só a capacidade das vigas do porta-pallet';
+  const v=document.getElementById('rackVerdict');
+  if(!(ev.w>0)){v.className='rack-verdict';v.innerHTML='<small>Resultado</small><strong>Informe o peso</strong><span>Digite o peso do pallet para ver o nível máximo. A tabela abaixo já mostra o peso máximo por pallet em cada nível.</span>'}
+  else if(ev.maxOk===0){v.className='rack-verdict bad';v.innerHTML=`<small>Resultado para ${rackFmt(ev.w)} kg</small><strong>Não armazenar</strong><span>Nenhum nível atende com ${eq?'este equipamento/porta-pallet':'as vigas deste porta-pallet'}.</span>`}
+  else{const r=ev.rows[ev.maxOk-1];const all=ev.maxOk===ev.rows.length;v.className='rack-verdict ok';v.innerHTML=`<small>Resultado para ${rackFmt(ev.w)} kg · ${ev.pal} pallet${ev.pal>1?'s':''} por nível</small><strong>Até o nível ${ev.maxOk}</strong><span>Viga a ${rackM(r.h)} · carga no nível ${rackFmt(ev.w*ev.pal)} kg${r.maxPallet!=null?' · máx. '+rackFmt(r.maxPallet)+' kg por pallet neste nível':''}${all?' · todos os níveis liberados':''}${ev.ccF<1?` · capacidade da máquina reduzida em ${Math.round((1-ev.ccF)*100)}% pelo centro de carga`:''}</span>`}
+  if(!eq)v.insertAdjacentHTML('beforeend','<div class="rack-flag pend">⚠ Sem equipamento: só a capacidade das vigas foi verificada. Confira se a máquina alcança a altura e levanta esse peso.</div>');
+  if(eq){const o=rackOrigin(eq);const flag=o==='conferido'?`<div class="rack-flag conf">✔ Conferido com a placa${eq.conferidoEm?' em '+esc(rackDate(eq.conferidoEm)):''}${eq.ident?' · '+esc(eq.ident):''}</div>`:o==='pendente'?'<div class="rack-flag pend">⚠ Dados ainda não conferidos com a placa da máquina</div>':'<div class="rack-flag ex">⛔ DADOS DE EXEMPLO — não usar na operação</div>';
+    let note='';if(ev.ccF<1&&ev.w>0){const hi=/retr|trilat/i.test(eq.type);note=`<div class="rack-note">${hi?'<b>Atenção:</b> em retrátil/trilateral e em grandes alturas a redução pelo centro de carga é só uma estimativa. Use a curva do fabricante para '+esc(String(rackState.inputs.loadCenter))+' mm.':'Redução pelo centro de carga estimada pela fórmula proporcional (ver Fontes e método); confirme no diagrama do fabricante.'}</div>`}
+    v.insertAdjacentHTML('beforeend',flag+note)}
+  const pal=Math.max(1,Math.min(4,Math.floor(rackNum(rackState.inputs.pallets)||1)));
+  window.__rackLast={rows:ev.rows.map(r=>({idx:r.idx,h:r.h,st:r.st,label:r.label,maxTxt:r.maxPallet!=null?'máx '+rackFmt(r.maxPallet)+' kg/pallet':''})),pallets:Math.max(1,Math.floor(rackNum(rackState.inputs.pallets)||1)),maxOk:ev.w>0?ev.maxOk:0};
+  if(window.rack3dView)window.rack3dView.update(window.__rackLast);
+  document.getElementById('rackVisual').innerHTML=ev.rows.slice().reverse().map(r=>`<div class="rack-cell ${r.st}"><div class="pl">${'<i></i>'.repeat(pal)}</div><b>N${r.idx}</b><em>${rackM(r.h)}</em></div>`).join('');
+  document.getElementById('rackTable').innerHTML=ev.rows.map(r=>`<tr><td><b>${r.idx}</b></td><td>${rackM(r.h)}</td><td>${eq?rackM(r.lift):'—'}</td><td>${!eq?'<span class="rack-hint">sem equip.</span>':r.cap==null?'fora de alcance':rackFmt(r.cap)+' kg'}</td><td>${r.beamCap>0?rackFmt(r.beamCap)+' kg':'piso'}</td><td><b>${r.maxPallet!=null?rackFmt(r.maxPallet)+' kg':(r.st==='out'?'—':'sem limite informado')}</b></td><td>${isFinite(r.beamLoad)&&r.beamLoad>0?rackFmt(r.beamLoad)+' kg':'—'}</td><td>${r.margin==null?'—':Math.round(r.margin*100)+'%'}</td><td>${rackBadge(r.st,r.label)}</td><td><button type="button" class="rack-mem-btn" onclick="rackOpenMem(${r.idx})">Ver cálculo</button></td></tr>`).join('')||'<tr><td colspan="10">Cadastre os níveis do porta-pallet.</td></tr>';
+  rackRenderMemory(eq,ev);
+  document.getElementById('rackCompare').innerHTML=rackState.equip.map((e,k)=>{const x=rackEvaluate(e,rackState.inputs);const nominal=rackSortedTable(e)[0];const r=x.maxOk?x.rows[x.maxOk-1]:null;const lvl=!(x.w>0)?'—':(x.maxOk?`<span class="badge b-done">Nível ${x.maxOk}</span>`:'<span class="badge b-overdue">Não atende</span>');return `<tr${k===rackState.inputs.equip?' style="font-weight:800"':''}><td>${esc(e.name)}</td><td><span class="rack-tag">${esc(e.type)}</span></td><td>${rackM(rackMaxLift(e))}</td><td>${nominal?rackFmt(nominal[1])+' kg @ '+e.cc+' mm':'—'}</td><td>${lvl}</td><td>${r&&x.w>0?rackM(r.h):'—'}</td></tr>`}).join('');
+}
+function rackRenderLevels(){
+  document.getElementById('rackLevels').innerHTML='<div class="lv head"><span>Nível</span><span>Altura viga (mm)</span><span>Cap. par de vigas (kg)</span><span></span></div>'+rackState.levels.map((l,i)=>`<div class="lv"><span>N${i+1}</span><input type="number" min="0" step="10" value="${esc(l.h)}" onchange="rackSetLevel(${i},'h',this.value)"><input type="number" min="0" step="10" value="${esc(l.cap)}" placeholder="piso / sem limite" onchange="rackSetLevel(${i},'cap',this.value)"><button class="rack-icon-btn" title="Remover nível" onclick="rackRemoveLevel(${i})">✕</button></div>`).join('');
+}
+const rackKg=n=>n==null||!isFinite(n)?'—':rackFmt(n)+' kg';
+const rackMm=n=>n==null||!isFinite(n)?'—':rackFmt(n)+' mm';
+const rackPct=x=>(x*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%';
+function rackRenderMemory(eq,ev){
+  const inp=rackState.inputs,w=ev.w,hasW=isFinite(w)&&w>0,n=ev.pal,clr=Math.max(0,rackNum(inp.clearance)||0),lc=rackNum(inp.loadCenter);
+  const openSet=new Set([...document.querySelectorAll('#rackMemList details[open]')].map(d=>d.dataset.idx));
+  const first=!document.querySelector('#rackMemList details');
+  document.getElementById('rackMemInputs').innerHTML=[
+    'Equipamento: <b>'+(eq?esc(eq.name):'sem equipamento (só vigas)')+'</b>',
+    'Peso por pallet P = <b>'+(hasW?rackKg(w):'não informado')+'</b>',
+    'Pallets por nível n = <b>'+n+'</b>',
+    'Folga de entrada f = <b>'+rackMm(clr)+'</b>',
+    eq?'Centro de carga: placa <b>'+rackMm(eq.cc)+'</b> · real <b>'+rackMm(lc)+'</b>':'',
+    eq?'Fator de centro de carga k = <b>'+ev.ccF.toLocaleString('pt-BR',{maximumFractionDigits:4})+'</b>':''
+  ].filter(Boolean).map(t=>'<span>'+t+'</span>').join('');
+  let blockedBelow=null;
+  document.getElementById('rackMemList').innerHTML=ev.rows.map(r=>{
+    const steps=[];let k=0;const step=(t,p,f,cls)=>steps.push(`<div class="step"><i>${++k}</i><div><h5>${t}</h5>${p?'<p>'+p+'</p>':''}${f?`<div class="f ${cls||''}">${f}</div>`:''}</div></div>`);
+    // 1 elevação
+    if(eq)step('Elevação necessária','Altura da longarina + folga para o garfo entrar e tirar o pallet.',`H = h + f = ${rackMm(r.h)} + ${rackMm(clr)} = <b>${rackMm(r.lift)}</b>`);
+    // 2 máquina
+    let Cm=null;
+    if(eq){const b=rackBandAt(eq,r.lift);
+      if(!b)step('Capacidade da máquina na altura H',`A maior elevação da tabela da placa é ${rackMm(rackMaxLift(eq))}.`,`H = ${rackMm(r.lift)} &gt; ${rackMm(rackMaxLift(eq))} → <b>fora de alcance</b>`,'bad');
+      else{step('Capacidade da máquina na altura H',`Faixa da tabela da placa que cobre H (de ${rackMm(b.from)} até ${rackMm(b.to)}). Usa-se o valor dessa faixa, sem interpolar.`,`${rackMm(b.from)} ${b.from===0?'≤':'&lt;'} H = ${rackMm(r.lift)} ≤ ${rackMm(b.to)} → C<sub>placa</sub> = <b>${rackKg(b.cap)}</b>`);
+        Cm=b.cap*ev.ccF;
+        step('Correção pelo centro de carga',ev.ccF<1?'O centro de carga real é maior que o da placa: a capacidade cai na mesma proporção (estimativa – ver Fontes).':'Centro de carga real ≤ ao da placa: sem redução (o app nunca aumenta a capacidade).',`C<sub>máq</sub> = C<sub>placa</sub> × k = ${rackKg(b.cap)} × ${ev.ccF.toLocaleString('pt-BR',{maximumFractionDigits:4})} = <b>${rackKg(Cm)}</b>`,ev.ccF<1?'warn':'');}
+    }else step('Capacidade da máquina','Sem equipamento selecionado: este cálculo não verifica alcance nem capacidade da empilhadeira.','C<sub>máq</sub> = não verificada','warn');
+    // 3 viga
+    const Cv=r.beamCap>0?r.beamCap:null;
+    if(Cv)step('Capacidade da viga dividida pelos pallets','Capacidade do par de longarinas (placa da estrutura) dividida pelo número de pallets no nível.',`C<sub>viga</sub>/n = ${rackKg(Cv)} ÷ ${n} = <b>${rackKg(Cv/n)}</b> por pallet`);
+    else step('Capacidade da viga',r.h===0?'Nível no piso: não há longarina. O limite depende do piso do galpão e do próprio pallet (não calculado aqui).':'Capacidade do par de vigas não informada para este nível.','C<sub>viga</sub> = sem limite informado','warn');
+    // 4 máximo
+    const cand=[];if(eq&&Cm!=null)cand.push(['C<sub>máq</sub>',Cm]);if(Cv)cand.push(['C<sub>viga</sub>/n',Cv/n]);
+    if(r.st!=='out'){
+      if(cand.length)step('Peso máximo por pallet neste nível','O menor entre os limites aplicáveis.',`P<sub>máx</sub> = mín(${cand.map(c=>c[0]+' = '+rackKg(c[1])).join(' ; ')}) = <b>${rackKg(Math.min(...cand.map(c=>c[1])))}</b>`,'ok');
+      else step('Peso máximo por pallet neste nível','Nenhum limite informado para este nível.','P<sub>máx</sub> = sem limite informado','warn');
+    }
+    // 5 verificação
+    if(hasW&&r.st!=='out'){
+      const chk=[];if(eq&&Cm!=null)chk.push(`P = ${rackKg(w)} ${w<=Cm?'≤':'&gt;'} C<sub>máq</sub> = ${rackKg(Cm)} → ${w<=Cm?'atende':'<b>não atende</b>'}`);
+      if(Cv)chk.push(`n × P = ${n} × ${rackKg(w)} = ${rackKg(n*w)} ${n*w<=Cv?'≤':'&gt;'} C<sub>viga</sub> = ${rackKg(Cv)} → ${n*w<=Cv?'atende':'<b>não atende</b>'}`);
+      if(chk.length)step('Verificação com o peso informado','',chk.join('<br>'),r.st==='bad'?'bad':'ok');
+      if(r.margin!=null){const ms=[];if(eq&&Cm)ms.push(`(${rackKg(Cm)} − ${rackKg(w)}) ÷ ${rackKg(Cm)} = ${rackPct((Cm-w)/Cm)}`);if(Cv)ms.push(`(${rackKg(Cv)} − ${rackKg(n*w)}) ÷ ${rackKg(Cv)} = ${rackPct((Cv-n*w)/Cv)}`);
+        step('Margem de segurança','A menor sobra entre máquina e viga. Abaixo de 10% o nível aparece como "no limite" (critério interno).',ms.join('<br>')+`<br>margem = <b>${rackPct(r.margin)}</b>${r.margin<0.10?' &lt; 10% → no limite':' ≥ 10%'}`,r.margin<0.10?'warn':'ok');}
+    }else if(!hasW&&r.st!=='out')step('Verificação com o peso informado','Informe o peso do pallet para completar a verificação.','');
+    // 6 resultado
+    const pass=r.st==='ok'||r.st==='warn';
+    let concl;
+    if(pass&&blockedBelow!=null)concl=`Este nível atende sozinho, mas o nível ${blockedBelow} abaixo não atende. Pela regra da ferramenta, o resultado "até o nível X" conta apenas níveis seguidos a partir do piso.`;
+    else concl=pass?'Nível liberado pelos critérios acima.':r.st==='out'?'Máquina não alcança esta altura.':r.st==='none'?'Aguardando o peso.':'Nível bloqueado: '+esc(r.label.toLowerCase())+'.';
+    if(!pass&&blockedBelow==null&&r.st!=='none')blockedBelow=r.idx;
+    step('Resultado',concl,`${rackBadge(r.st,r.label)}`,pass?'ok':r.st==='none'?'':'bad');
+    const sumR=r.maxPallet!=null&&r.st!=='out'?'máx. '+rackKg(r.maxPallet)+' por pallet':r.st==='out'?'fora de alcance':'sem limite informado';
+    const isOpen=(hasW&&r.idx===ev.maxOk)||(first&&!hasW&&r.idx===1)||openSet.has(String(r.idx));
+    return `<details data-idx="${r.idx}" id="rackMem${r.idx}"${isOpen?' open':''}><summary><b>N${r.idx} · ${rackM(r.h)}</b>${rackBadge(r.st,r.label)}${r.idx===ev.maxOk&&hasW?'<span class="rack-tag">nível máximo</span>':''}<span class="sum-r">${sumR}</span></summary><div class="steps">${steps.join('')}</div></details>`;
+  }).join('')||'<p>Cadastre os níveis do porta-pallet.</p>';
+}
+function rackOpenMem(i){const d=document.getElementById('rackMem'+i);if(!d)return;d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}
+function rackMemAll(o){document.querySelectorAll('#rackMemList details').forEach(d=>d.open=o)}
+function rackOrigin(e){return e.origem||(/\(exemplo\)/i.test(e.name)?'exemplo':'pendente')}
+function rackDate(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?m[3]+'/'+m[2]+'/'+m[1]:d}
+function rackSortLevels(){rackState.levels.sort((a,b)=>(rackNum(a.h)||0)-(rackNum(b.h)||0))}
+function rackSetLevel(i,k,v){rackState.levels[i][k]=v===''?'':rackNum(v);rackSortLevels();rackSave();rackRenderLevels();rackRenderResult()}
+function rackAddLevel(){const last=rackState.levels[rackState.levels.length-1];rackState.levels.push({h:last?(rackNum(last.h)||0)+1500:0,cap:last&&last.cap!==''?last.cap:2000});rackSave();rackRenderLevels();rackRenderResult()}
+function rackRemoveLevel(i){rackState.levels.splice(i,1);rackSave();rackRenderLevels();rackRenderResult()}
+function rackGenerateLevels(){const n=parseInt(prompt('Quantidade de níveis (contando o piso):','7'));if(!(n>0&&n<=20))return;const step=rackNum(prompt('Distância entre vigas (mm):','1800'));if(!(step>0))return;const cap=rackNum(prompt('Capacidade do par de vigas (kg):','2000'));rackState.levels=Array.from({length:n},(_,i)=>({h:i*step,cap:i===0?'':(cap>0?cap:'')}));rackSave();rackRenderLevels();rackRenderResult()}
+function rackRenderEquipList(){
+  document.getElementById('rackEqList').innerHTML=rackState.equip.map((e,k)=>{const t=rackSortedTable(e);const o=rackOrigin(e);const tag=o==='conferido'?'<span class="rack-st ok">conferido</span>':o==='pendente'?'<span class="rack-st mid">não conferido</span>':'<span class="rack-st no">exemplo</span>';return `<div class="rack-eq-item"><div><strong>${esc(e.name)} ${tag}</strong><span>${e.ident?esc(e.ident)+' · ':''}${esc(e.type)} · CC ${e.cc} mm · ${t.map(r=>rackFmt(r[1])+' kg até '+rackM(r[0])).join(' · ')||'sem tabela'}</span></div><div class="acts"><button class="btn" onclick="rackEditEquip(${k})">Editar</button><button class="btn danger" onclick="rackDeleteEquip(${k})">Excluir</button></div></div>`}).join('')||'<p>Nenhum equipamento cadastrado.</p>';
+}
+function rackEditEquip(k){rackEditing=k;const e=k>=0?rackState.equip[k]:{name:'',type:'Retrátil',cc:600,table:[],origem:'pendente'};document.getElementById('rackEqName').value=e.name;document.getElementById('rackEqType').value=e.type;document.getElementById('rackEqCC').value=e.cc;document.getElementById('rackEqOrigin').value=rackOrigin(e);document.getElementById('rackEqId').value=e.ident||'';document.getElementById('rackEqDate').value=e.conferidoEm||'';document.getElementById('rackEqTable').value=rackSortedTable(e).map(r=>r[0]+';'+r[1]).join('\n');const ed=document.getElementById('rackEqEditor');ed.style.display='block';ed.scrollIntoView({behavior:'smooth',block:'nearest'});document.getElementById('rackEqName').focus()}
+function rackCloseEditor(){rackEditing=-1;document.getElementById('rackEqEditor').style.display='none'}
+function rackSaveEquip(){
+  const name=document.getElementById('rackEqName').value.trim();const cc=rackNum(document.getElementById('rackEqCC').value);
+  if(!name){toast('Informe o nome do equipamento','error');return}
+  if(!(cc>0)){toast('Informe o centro de carga da placa','error');return}
+  const table=[];const bad=[];
+  document.getElementById('rackEqTable').value.split(/\n+/).map(s=>s.trim()).filter(Boolean).forEach(line=>{const p=line.split(/[;\t]|\s+/).map(x=>x.replace(/\./g,'').replace(',','.')).filter(Boolean);const h=parseFloat(p[0]),c=parseFloat(p[1]);if(h>0&&c>0)table.push([h,c]);else bad.push(line)});
+  if(bad.length){toast('Linha inválida: '+bad[0],'error');return}
+  if(!table.length){toast('Informe ao menos uma linha altura;capacidade','error');return}
+  table.sort((a,b)=>a[0]-b[0]);
+  const origem=document.getElementById('rackEqOrigin').value,ident=document.getElementById('rackEqId').value.trim(),conferidoEm=document.getElementById('rackEqDate').value;
+  if(origem==='conferido'&&(!ident||!conferidoEm)){toast('Para marcar como conferido, informe a identificação e a data da conferência','error');return}
+  const e={name,type:document.getElementById('rackEqType').value,cc,table,origem,ident,conferidoEm};
+  if(rackEditing>=0)rackState.equip[rackEditing]=e;else{rackState.equip.push(e);rackState.inputs.equip=rackState.equip.length-1}
+  rackSave();rackCloseEditor();renderRack();toast('Equipamento salvo');
+}
+function rackDeleteEquip(k){if(!confirm('Excluir "'+rackState.equip[k].name+'"?'))return;rackState.equip.splice(k,1);if(rackState.inputs.equip>=rackState.equip.length)rackState.inputs.equip=0;rackSave();rackCloseEditor();renderRack()}
+function rackResetEquip(){if(!confirm('Restaurar os equipamentos de exemplo? Os equipamentos cadastrados serão substituídos.'))return;rackState.equip=clone(RACK_DEFAULT_EQUIP);rackState.inputs.equip=0;rackSave();rackCloseEditor();renderRack()}
+['rackEquip','rackWeight','rackPallets','rackClearance','rackLoadCenter'].forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',rackReadInputs);el.addEventListener('change',rackReadInputs)}});
+rackLoad();
+
+syncThemeControl();
+renderRack();
+</script>
 </body>
 </html>

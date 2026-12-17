@@ -12,7 +12,7 @@ function webglOk() {
   catch (e) { return false; }
 }
 
-if (host && webglOk()) { Promise.resolve(document.fonts?.ready).then(()=>{try{init()}catch(e){console.warn("Vista 3D indisponível; esquema 2D mantido.",e);host.classList.remove("ready");fallback?.classList.remove("rack-hidden")}}) }
+if (host && webglOk()) init();
 
 function init() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -25,11 +25,11 @@ function init() {
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 500);
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = false;
   controls.minDistance = 3;
-  controls.maxDistance = 230;
+  controls.maxDistance = 45;
   controls.maxPolarAngle = Math.PI * 0.495;
   controls.addEventListener('change', render);
 
@@ -117,34 +117,66 @@ function init() {
   }
 
   // Etiqueta de nível (placa na longarina)
-  const STC = { compatible: ['#12675e', '#ffffff'], demo: ['#8d510c', '#ffffff'], bad: ['#a12739', '#ffffff'], none: ['#475569', '#ffffff'] };
+  const STC = { ok: ['#16a34a', '#ffffff'], warn: ['#d97706', '#ffffff'], bad: ['#dc2626', '#ffffff'], out: ['#475569', '#e2e8f0'], none: ['#334155', '#e2e8f0'] };
   function label(text, sub, st, isMax, sub2) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 200;
     const g = c.getContext('2d'); const [bg, fg] = STC[st] || STC.none;
     g.fillStyle = bg; roundRect(g, 4, 4, 504, 192, 26); g.fill();
     if (isMax) { g.strokeStyle = '#ffffff'; g.lineWidth = 8; roundRect(g, 10, 10, 492, 180, 22); g.stroke(); }
-    g.fillStyle = fg; g.font = '700 56px Montserrat, sans-serif'; g.fillText(text, 28, 76, 460);
-    g.font = '700 33px Montserrat, sans-serif'; const lines = [sub, sub2].filter(Boolean); lines.forEach((t, n) => g.fillText(t, 28, 126 + n * 44, 460));
+    g.fillStyle = fg; g.font = '800 62px Inter, system-ui, sans-serif'; g.fillText(text, 28, 76);
+    g.font = '600 36px Inter, system-ui, sans-serif'; const lines = [sub, sub2].filter(Boolean); lines.forEach((t, n) => g.fillText(t, 28, 126 + n * 44, 460));
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
     const mat = new THREE.SpriteMaterial({ map: t, depthTest: true }); mat.userData.own = true;
     const s = new THREE.Sprite(mat); s.scale.set(2.3, .9, 1); return s;
   }
   function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
+  // Pallet PBR 1,00 x 1,20 m (frente de 1,00 m), com carga em caixas
+  function pallet(x, y, z, loadH, seed = 0) {
+    const g = new THREE.Group();
+    const W = 1.0, D = 1.2, deck = .022, block = .1;
+    for (let i = 0; i < 7; i++) g.add(box(W, deck, .1, M.wood, 0, block + deck * 1.5 + deck / 2, -D / 2 + .05 + i * (D - .1) / 6));
+    for (const zz of [-D / 2 + .05, 0, D / 2 - .05]) g.add(box(W, deck, .1, M.wood, 0, block + deck * 1.5 - deck / 2, zz));
+    for (const xx of [-W / 2 + .05, 0, W / 2 - .05]) for (const zz of [-D / 2 + .05, 0, D / 2 - .05]) g.add(box(.1, block, .1, M.wood, xx, deck + block / 2, zz));
+    for (const xx of [-W / 2 + .05, 0, W / 2 - .05]) g.add(box(.1, deck, D, M.wood, xx, deck / 2, 0));
+    const baseH = block + deck * 3;
+    if (loadH > .05) {
+      const rows = Math.max(1, Math.round(loadH / .3)); const bh = loadH / rows;
+      for (let r = 0; r < rows; r++) for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) {
+        const b = box(W / 2 - .01, bh - .01, D / 3 - .01, M.box, -W / 4 + i * W / 2, baseH + bh * r + bh / 2, -D / 3 + j * D / 3);
+        b.rotation.y = (((r * 7 + i * 3 + j * 5 + seed) % 11) / 11 - .5) * .02; g.add(b);
+      }
+      const wrap = new THREE.Mesh(new THREE.BoxGeometry(W + .01, loadH + .02, D + .01), M.wrap);
+      wrap.position.set(0, baseH + loadH / 2, 0); g.add(wrap);
+    }
+    g.position.set(x, y, z);
+    return g;
+  }
+  function ghost(x, y, z, h, st) {
+    const g = new THREE.Group();
+    const geo = new THREE.BoxGeometry(1.0, h, 1.2);
+    const m = new THREE.Mesh(geo, st === 'out' ? M.ghostOut : M.ghostBad); m.position.y = h / 2; g.add(m);
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo), st === 'out' ? M.edgeOut : M.edgeBad);
+    e.position.y = h / 2; if (st === 'out') e.computeLineDistances(); g.add(e);
+    if (st === 'bad') { // X vermelho na face frontal
+      const pts = [new THREE.Vector3(-.45, .05, .61), new THREE.Vector3(.45, h - .05, .61), new THREE.Vector3(.45, .05, .61), new THREE.Vector3(-.45, h - .05, .61)];
+      g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), M.edgeBad));
+    }
+    g.position.set(x, y, z); return g;
+  }
+
   let firstFrame = true;
   function build(data) {
     disposeGroup(rackGroup);
     const rows = (data.rows || []).slice().sort((a, b) => a.h - b.h);
     if (!rows.length) { render(); return; }
-    const BAYS = 1, upW = .09, upD = .07, depth = 1.1, beamH = .10, beamD = .05;
-    const maxPositions=Math.max(1,...rows.map(r=>r.positions||2));
-    const maxWidth=Math.max(1,...rows.flatMap(r=>(r.loads||[]).map(p=>(p.width||1000)/1000)));
-    const bayW=Math.max(2.4,maxPositions*(maxWidth+.2)); // esquema, não dimensão de projeto
+    const P = Math.max(1, Math.min(4, data.pallets | 0 || 1));
+    const BAYS = 3, gap = .1, upW = .09, upD = .07, depth = 1.1, beamH = .11, beamD = .05;
+    const bayW = P * 1.0 + (P + 1) * gap; // vão livre entre montantes
     const total = BAYS * bayW + (BAYS + 1) * upW;
     const levels = rows.map(r => r.h / 1000);
     const top = levels[levels.length - 1];
-    const topLoad=Math.max(1,...rows.flatMap(r=>(r.loads||[]).map(p=>(p.height||1000)/1000)));
-    const H = Math.max(2.4, top + topLoad + .15);
+    const H = Math.max(2.4, top + 1.6);
     const x0 = -total / 2;
     const zF = depth / 2, zB = -depth / 2;
 
@@ -173,31 +205,28 @@ function init() {
     // Longarinas, pallets e etiquetas por nível
     rows.forEach((r, i) => {
       const yb = r.h / 1000;
-      const baseY = Math.max(0, yb);
+      const next = i + 1 < rows.length ? rows[i + 1].h / 1000 - beamH : H - .25;
+      const baseY = yb > 0 ? yb : 0;
+      const loadH = Math.max(.2, Math.min(1.2, next - baseY - .16 - .15));
       for (let k = 0; k < BAYS; k++) {
         const xl = x0 + upW + k * (bayW + upW);
         if (yb > 0) for (const z of [zF - beamD / 2, zB + beamD / 2]) {
           rackGroup.add(box(bayW, beamH, beamD, M.beam, xl + bayW / 2, yb - beamH / 2, z));
         }
+        for (let p = 0; p < P; p++) {
+          const px = xl + gap + .5 + p * (1.0 + gap);
+          if (r.st === 'ok' || r.st === 'warn') rackGroup.add(pallet(px, baseY, 0, loadH, i * 13 + k * 5 + p));
+          else if (r.st === 'bad' || r.st === 'out') rackGroup.add(ghost(px, baseY, 0, loadH + .16, r.st));
+          else rackGroup.add(pallet(px, baseY, 0, 0));
+        }
       }
-      // Desenha somente a distribuição calculada ou as alternativas explícitas.
-      for(const p of r.loads||[]){
-        const count=r.positions||maxPositions, x=x0+upW+(p.slot-.5)*bayW/count;
-        const w=p.width/1000,d=p.depth/1000,h=p.height/1000;
-        if(![w,d,h].every(v=>Number.isFinite(v)&&v>0))continue;
-        const base=Math.min(.14,h*.2);
-        rackGroup.add(box(w,base,d,M.wood,x,baseY+base/2,0));
-        if(h>base)rackGroup.add(box(w,h-base,d,M.box,x,baseY+base+(h-base)/2,0));
-        const tag=label(p.name,p.weight,p.demo?'demo':'compatible',false,'');
-        tag.scale.set(Math.min(1.25,w),.43,1);tag.position.set(x,baseY+Math.max(.23,h*.48),d/2+.06);rackGroup.add(tag);
-      }
-      const s = label(`${r.name || ('N'+r.idx)} · ${(r.h / 1000).toFixed(3).replace('.', ',')} m`, r.label || '', r.st, false, '');
-      s.position.set(x0 + bayW + 1.06, Math.max(.24,baseY + .29), zF + .35);
+      const s = label(`N${r.idx} · ${(r.h / 1000).toFixed(2).replace('.', ',')} m`, (r.st === 'none' || r.st === 'out' ? '' : r.label + (r.idx === data.maxOk ? ' · MÁX' : '')), r.st, r.idx === data.maxOk, r.maxTxt || (r.st === 'out' ? 'Fora de alcance' : ''));
+      s.position.set(x0 - 1.35, baseY + .45, zF + .1);
       rackGroup.add(s);
     });
 
     // Enquadramento da câmera
-    const cx = 0, cy = H / 2;
+    const cx = -.5, cy = H / 2;
     controls.target.set(cx, cy, 0);
     if (firstFrame) {
       // distância para caber a altura (vertical) e a largura + etiquetas (horizontal) no quadro
@@ -221,14 +250,13 @@ function init() {
     camera.aspect = w / h; camera.updateProjectionMatrix(); render();
   }
   function render() { renderer.render(scene, camera); }
-  if (typeof ResizeObserver === 'function') new ResizeObserver(resize).observe(host);
-  else window.addEventListener('resize',resize);
+  new ResizeObserver(resize).observe(host);
 
   // Celular: o toque rola a página; o giro só liga ao tocar em "Girar 3D"
   const coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches;
   if (coarse) {
     controls.enabled = false; renderer.domElement.style.touchAction = 'auto';
-    const t = document.createElement('button'); t.type = 'button'; t.className = 'btn secondary rack-3d-reset'; t.style.right = 'auto'; t.style.left = '10px'; t.textContent = 'Girar 3D';
+    const t = document.createElement('button'); t.type = 'button'; t.className = 'btn rack-3d-reset'; t.style.right = 'auto'; t.style.left = '10px'; t.textContent = 'Girar 3D';
     t.onclick = () => { controls.enabled = !controls.enabled; renderer.domElement.style.touchAction = controls.enabled ? 'none' : 'auto'; t.textContent = controls.enabled ? 'Parar giro' : 'Girar 3D'; };
     host.appendChild(t);
   }
