@@ -1,0 +1,35 @@
+// Smoke test of the app controllers using a minimal simulated DOM.
+// Browser layout still needs validation on real devices.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),E=require('./engine.js');
+const html=fs.readFileSync(__dirname+'/index.html','utf8');
+const src=fs.readFileSync(__dirname+'/app.js','utf8');
+const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+const elms={},elements=[];
+const n=()=>{};
+class El{
+ constructor(id){this.id=id;this.hidden=false;this.checked=false;this.disabled=false;this.value='';this.textContent='';this.innerHTML='';this.className='';this.dataset={};this.style={};this.listeners={};this.classList={add:n,remove:n,toggle:()=>true};elements.push(this)}
+ setAttribute(k,v){this[k]=v} removeAttribute(k){delete this[k]} addEventListener(k,v){this.listeners[k]=v}
+ querySelectorAll(){return []} querySelector(s){return elm(this.id+'-'+s)} closest(s){return elm(this.id+'-'+s)} focus(){} scrollIntoView(){} appendChild(){} remove(){} click(){}
+}
+const elm=id=>elms[id]??(elms[id]=new El(id));
+ids.forEach(elm);
+const storage={};
+const ctx=vm.createContext({console,window:{MedePallet:E,addEventListener:n,scrollTo:n},document:{getElementById:elm,querySelector:elm,querySelectorAll:()=>[],documentElement:{dataset:{theme:'dark'}},createElement:()=>new El('x'),body:elm('body')},localStorage:{getItem:k=>storage[k]??null,setItem:(k,v)=>storage[k]=String(v)},location:{hash:''},history:{replaceState:(a,b,h)=>ctx.location.hash=h},confirm:()=>true,setTimeout:n,clearTimeout:n,crypto:{randomUUID:()=>require('crypto').randomUUID()}});
+const r=s=>vm.runInContext(s,ctx);
+r(src);
+assert.equal(r('state.mode'),'real');assert.equal(r('state.machines.length'),0);
+assert.ok(elm('resultSummary').innerHTML.includes('DADOS INSUFICIENTES'));
+r('toggleDemo()');assert.equal(r('state.mode'),'demo');assert.equal(r('lastEv.highest.label'),'N7');assert.ok(elm('resultSummary').innerHTML.includes('SIMULAÇÃO FICTÍCIA'));assert.ok(!elm('resultRows').innerHTML.includes('Compatível com os dados'));
+r("state.query.cc='1000';renderResults()");assert.equal(r('lastEv.highest'),null);
+r('toggleDemo()');assert.equal(r('state.machines.length'),0);
+r("$('newMachine').onclick();$('newMachine').onclick();$('newMachine').onclick();state.machines[0].name='A';state.machines[1].name='B';state.machines[2].name='C';state.selectedMachine=state.machines[1].id; let first=state.machines[0].id,chosen=state.selectedMachine;$('machineList').onclick({target:{closest(){return {dataset:{deletemachine:first}}}}});");
+assert.equal(r('state.selectedMachine===chosen'),true);assert.equal(r("currentMachine().name"),'B');
+r("$('machineList').onclick({target:{closest(){return {dataset:{deletemachine:chosen}}}}});");assert.equal(r('state.selectedMachine'),'');
+r("state.levels=[];$('addLevel').onclick(); let h=state.levels[0].h;");assert.equal(r('h'),'');
+assert.equal(r('state.levels[0].levelCap'),'');
+assert.equal(r('state.levels[0].unitCap'),'');
+assert.equal(r('state.query.checked'),false);
+r("state.query.checked=true;save()");assert.equal(JSON.parse(storage.medepallet_v2).query.checked,false);
+assert.ok(elm('page-resultados').hidden);
+r("navigate('equipamentos')");assert.ok(!elm('page-equipamentos').hidden);assert.ok(elm('page-consulta').hidden);
+console.log('PASS controller smoke test: initial lock, demo separation, no selection drift, blank level, persisted confirmation reset, navigation.');

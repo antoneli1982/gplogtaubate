@@ -1,0 +1,335 @@
+'use strict';
+const E=window.MedePallet,$=id=>document.getElementById(id),KEY='medepallet_v2',OLD='gplog_rack_v1';
+const esc=v=>String(v??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+const fmt=n=>n===null||!Number.isFinite(n)?'—':n.toLocaleString('pt-BR',{maximumFractionDigits:2});
+const kg=n=>n===null||!Number.isFinite(n)?'—':fmt(n)+' kg', mm=n=>n===null||!Number.isFinite(n)?'—':fmt(n)+' mm';
+const now=()=>{let d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const uid=()=>globalThis.crypto?.randomUUID?.()||'mp-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
+const str=v=>typeof v==='string'?v.slice(0,200000):typeof v==='number'&&Number.isFinite(v)?String(v):'';
+const machineBlank=()=>({id:uid(),name:'',serial:'',type:'Retrátil',configuration:'',source:'',reviewer:'',date:'',vertical:'',curve:'',origin:'pending',reviewSignature:null});
+const facilityBlank=()=>({address:'',rackDoc:'',floorDoc:'',reviewer:'',date:'',moduleCap:'',floorCap:'',palletType:'',allowance:'',pattern:false,approvedMachines:[],origin:'pending',reviewSignature:null});
+const levelBlank=()=>({id:uid(),label:'',kind:'beam',h:'',positions:'',unitCap:'',levelCap:'',maxW:'',maxD:'',maxH:'',maxLift:''});
+const queryBlank=()=>({weight:'',cc:'',vertical:'',height:'',width:'',depth:'',quantity:'',palletType:'',checked:false});
+const fresh=()=>({version:2,mode:'real',machines:[],selectedMachine:'',facility:facilityBlank(),levels:[],occupancy:{},query:queryBlank(),history:[],migrated:false});
+let real=fresh(),demo=null,state=real,editing=null,toastTimer,storageWarning='',lastEv=null,viewLoaded=false;
+const statusText={pending:'Pendente',blocked:'Bloqueado',demo:'Exemplo · dentro dos valores',compatible:'Compatível com os dados',neutral:'Sem avaliação'};
+const badge=(s,l)=>'<span class="badge '+esc(s)+'">'+esc(l||statusText[s]||s)+'</span>';
+const pages={consulta:'Consulta de carga',resultados:'Resultados por nível',equipamentos:'Empilhadeiras',estrutura:'Estrutura e piso',comparativo:'Comparativo',orientacoes:'Segurança e fontes'};
+let page='consulta',saveDisabled=false;
+function notify(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,5500)}
+function showStorage(t){storageWarning=t;$('storageAlert').textContent=t;$('storageAlert').hidden=!t}
+function log(action,target=''){state.history??=[];state.history.unshift({at:new Date().toISOString(),action,target});state.history=state.history.slice(0,200)}
+function save(){
+ if(state.mode==='demo')return true;
+ if(saveDisabled){real.storageBlocked=true;return false}
+ try{
+  const snapshot=E.copy(real);snapshot.query.checked=false;snapshot.mode='real';delete snapshot.storageBlocked;
+  localStorage.setItem(KEY,JSON.stringify(snapshot));delete real.storageBlocked;if(storageWarning&&storageWarning.startsWith('Falha ao salvar'))showStorage('');return true;
+ }catch(e){real.storageBlocked=true;showStorage('Falha ao salvar os dados neste navegador. Exporte um backup e resolva o armazenamento antes de confiar no cadastro.');return false}
+}
+function changed(){state.query.checked=false;if($('queryChecked'))$('queryChecked').checked=false;save()}
+function invalidateMachine(m){m.origin=state.mode==='demo'?'example':'pending';m.reviewSignature=null;$('machineReview').checked=false;changed()}
+function invalidateStructure(){state.facility.origin=state.mode==='demo'?'example':'pending';state.facility.reviewSignature=null;$('structureReview').checked=false;changed()}
+const dateOk=E.dateValid;
+function currentMachine(){return state.machines.find(m=>m.id===state.selectedMachine)||null}
+function machineReady(m){return !state.storageBlocked&&!!m&&m.origin==='reviewed'&&!E.machineErrors(m).length&&m.reviewSignature===E.machineSignature(m)}
+function structureReady(){return !state.storageBlocked&&state.facility.origin==='reviewed'&&!E.structureErrors(state.facility,state.levels).length&&state.facility.reviewSignature===E.facilitySignature(state.facility,state.levels)}
+function initial(){
+ try {
+  const raw=localStorage.getItem(KEY);
+  if(raw){
+   const obj=JSON.parse(raw);
+   if(obj.version!==2||!Array.isArray(obj.machines)||!Array.isArray(obj.levels)||!obj.occupancy||!obj.facility||!obj.query||!Array.isArray(obj.history))throw Error('Cadastro incompatível');
+   real=obj;real.mode='real';real.query.checked=false;
+   if(!real.machines.some(m=>m.id===real.selectedMachine))real.selectedMachine='';
+  }else{
+   const old=JSON.parse(localStorage.getItem(OLD)||'null');
+   if(old&&Array.isArray(old.equip)&&Array.isArray(old.levels)){
+    const byLegacy=new Map();
+    for(const [i,x] of old.equip.entries()){
+     if(x.origem==='exemplo'||/\(exemplo\)/i.test(x.name||''))continue;
+     const m={...machineBlank(),name:str(x.name),serial:str(x.ident),type:str(x.type)||'Outro',date:str(x.conferidoEm),source:'',reviewer:'',configuration:'',curve:(Array.isArray(x.table)?x.table:[]).filter(r=>Array.isArray(r)&&r.length===2).map(r=>[r[0],r[0],x.cc,r[1]].map(str).join(';')).join('\n')};
+     byLegacy.set(i,m.id);real.machines.push(m);
+    }
+    real.selectedMachine=byLegacy.get(old.inputs?.equip)||'';
+    real.levels=old.levels.slice(0,E.MAX_LEVELS).map((l,i)=>({...levelBlank(),label:'N'+(i+1),kind:E.mm(str(l.h),true)===0?'floor':'beam',h:str(l.h),levelCap:str(l.cap)}));
+    real.history.unshift({at:new Date().toISOString(),action:'Migração do cadastro anterior como pendente',target:'Cadastro original preservado'});
+    real.migrated=true;
+   }
+  }
+ }catch(e){showStorage('Não foi possível ler o cadastro local. Os arquivos anteriores não foram apagados. Exporte o cadastro anterior e revise os dados.');real=fresh();real.storageBlocked=true;saveDisabled=true}
+ state=real;
+ if(!storageWarning)save();
+}
+const DEMO_EQ=[
+ ['Retrátil 1,4 t · 8,5 m','Retrátil',600,[[6000,1400],[7000,1250],[8000,1050],[8500,900]]],
+ ['Retrátil 1,6 t · 10,5 m','Retrátil',600,[[6500,1600],[8000,1400],[9500,1150],[10500,950]]],
+ ['Retrátil 2,0 t · 12,5 m','Retrátil',600,[[7000,2000],[9000,1700],[11000,1300],[12500,1000]]],
+ ['Contrabalançada elétrica 1,8 t','Contrabalançada elétrica',500,[[3300,1800],[4300,1650],[4800,1500]]],
+ ['Contrabalançada GLP 2,5 t','Contrabalançada GLP',500,[[3000,2500],[4000,2300],[4500,2100]]],
+ ['Contrabalançada diesel 3,0 t','Contrabalançada diesel',500,[[3000,3000],[4500,2700],[6000,2200]]],
+ ['Patolada 1,2 t','Empilhadeira patolada',600,[[3000,1200],[4500,1000],[5400,800]]],
+ ['Trilateral 1,5 t','Trilateral',600,[[8000,1500],[10000,1350],[12000,1100]]]];
+function makeDemo(){
+ let d=fresh();d.mode='demo';
+ d.machines=DEMO_EQ.map(([name,type,cc,table],i)=>({...machineBlank(),id:'demo'+i,name:name+' (exemplo)',serial:'EXEMPLO '+(i+1),type,configuration:'Configuração fictícia',source:'Curva fictícia para treinamento',reviewer:'SIMULAÇÃO',date:now(),vertical:'700',curve:table.map(([h,cap],j)=>[j?table[j-1][0]+1:0,h,cc,cap].join(';')).join('\n'),origin:'example'}));
+ d.selectedMachine=d.machines[2].id;
+ d.facility={...facilityBlank(),address:'Módulo fictício',rackDoc:'Exemplo didático',floorDoc:'Exemplo didático',reviewer:'SIMULAÇÃO',date:now(),moduleCap:'12000',floorCap:'2000',palletType:'PBR EXEMPLO',allowance:'150',pattern:true,approvedMachines:d.machines.map(E.machineKey),origin:'example'};
+ d.levels=Array.from({length:7},(_,i)=>({...levelBlank(),label:'N'+(i+1),kind:i?'beam':'floor',h:String(i*1800),positions:'2',unitCap:'1000',levelCap:'2000',maxW:'1000',maxD:'1200',maxH:'1400',maxLift:'12500'}));
+ d.occupancy=Object.fromEntries(d.levels.map(l=>[l.id,'0;0']));
+ d.query={weight:'900',cc:'600',vertical:'500',height:'1100',width:'1000',depth:'1200',quantity:'2',palletType:'PBR EXEMPLO',checked:true};
+ return d;
+}
+function toggleDemo(){
+ if(state.mode==='demo'){state=real;state.query.checked=false;demo=null;notify('Cadastro real preservado.');}
+ else{demo=makeDemo();state=demo;notify('Exemplo aberto. Nenhum cadastro real foi modificado.')}
+ editing=null;$('machineEditor').hidden=true;renderAll();navigate('consulta')
+}
+const F={
+ query:[['weight','Peso bruto por palete (kg)','decimal','Ex.: 950,50'],['quantity','Paletes a adicionar neste nível','numeric','Ex.: 1'],['cc','Centro horizontal (mm)','numeric','Medido / documentado'],['vertical','Centro vertical (mm)','numeric','Condição da placa'],['height','Altura total da unidade (mm)','numeric','Incluindo o palete'],['width','Largura total (mm)','numeric','Dimensão externa'],['depth','Profundidade total (mm)','numeric','Sentido de entrada'],['palletType','Padrão de palete e apoio','text','Mesmo padrão do projeto']],
+ machine:[['name','Nome / modelo','text','Ex.: Retrátil modelo XYZ'],['serial','Frota / número de série','text','Identificação única'],['type','Tipo','select',['Retrátil','Contrabalançada elétrica','Contrabalançada GLP','Contrabalançada diesel','Empilhadeira patolada','Trilateral','Outro']],['configuration','Mastro, garfos e implementos','text','Mastro, extensão, clamp, deslocamento...'],['vertical','Centro vertical máximo documentado (mm)','numeric','Limite da configuração/placa'],['source','Referência da placa / diagrama','text','Documento, revisão, foto arquivada'],['reviewer','Responsável pela conferência','text','Nome / identificação'],['date','Data da conferência','date','']],
+ structure:[['address','Endereço do módulo','text','Ex.: Warehouse C / módulo 03'],['rackDoc','Referência do projeto / placa / inspeção','text','Documento e revisão'],['floorDoc','Referência do parecer do piso e circulação','text','Documento, bases e rodas'],['reviewer','Responsável técnico','text','Nome / identificação e registro quando aplicável'],['date','Data de conferência','date',''],['moduleCap','Carga total admissível nas longarinas do módulo (kg)','decimal','Conforme projeto'],['floorCap','Carga total adicional admissível direta no piso (kg)','decimal','0 se não autorizado'],['allowance','Adicional de elevação dos garfos (mm)','numeric','Verificado para o padrão de palete'],['palletType','Padrão de palete e apoio documentado','text','Identificação do padrão']],
+ level:[['label','Identificação do nível','text','Ex.: N2'],['kind','Tipo de posição','select',[['floor','Piso'],['beam','Longarinas']]],['h','Cota de apoio (mm)','numeric','Piso = 0'],['positions','Posições autorizadas','numeric','Inteiro positivo'],['unitCap','Limite por posição (kg)','decimal','Conforme projeto'],['levelCap','Limite total do nível (kg)','decimal','Par de longarinas / piso'],['maxW','Largura máx. da unidade (mm)','numeric','Inclui as folgas previstas'],['maxD','Profundidade máx. da unidade (mm)','numeric','Inclui as folgas previstas'],['maxH','Altura máx. da unidade (mm)','numeric','Inclui as folgas previstas'],['maxLift','Elevação máx. admissível no endereço (mm)','numeric','Sem interferências, conforme projeto']]
+};
+function field(spec,obj,prefix,attrs=''){
+ const [key,label,mode,placeholder]=spec,id=prefix+key,v=obj[key]??'';
+ if(mode==='select'){
+  const opts=placeholder.map(o=>Array.isArray(o)?o:[o,o]);
+  const choices=opts.map(([a,b])=>'<option value="'+esc(a)+'"'+(a===v?' selected':'')+'>'+esc(b)+'</option>').join('');
+  return '<label for="'+esc(id)+'">'+esc(label)+'<select id="'+esc(id)+'" name="'+esc(key)+'" '+attrs+'>'+choices+'</select></label>';
+ }
+ return '<label for="'+esc(id)+'">'+esc(label)+'<input id="'+esc(id)+'" name="'+esc(key)+'" type="'+(mode==='date'?'date':'text')+'" inputmode="'+(mode==='numeric'?'numeric':mode==='decimal'?'decimal':'text')+'" maxlength="'+(mode==='date'?10:mode==='text'?240:22)+'" '+(mode==='date'?'max="'+now()+'"':'')+' autocomplete="off" placeholder="'+esc(placeholder)+'" value="'+esc(v)+'" '+attrs+'></label>';
+}
+function listErrors(errors){return errors.length?'<ul class="reasons">'+[...new Set(errors)].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':''}
+function updateMode(){
+ const example=state.mode==='demo';
+ $('modePill').textContent=example?'Simulação fictícia':'Consulta técnica';$('modePill').className='mode-pill'+(example?' demo':'');
+ $('demoBtn').textContent=example?'Voltar ao cadastro real':'Testar com exemplo';
+ $('modeAlert').hidden=!example&&!state.migrated;
+ $('modeAlert').textContent=example?'MODO EXEMPLO · Todos os dados desta simulação são fictícios. Nenhum resultado autoriza uma operação. O cadastro real está separado.':'Cadastro anterior preservado. Os valores migrados estão pendentes e devem ser reconferidos. Não reutilize capacidades antigas sem a documentação.';
+ const check=$('queryChecked').closest('label').querySelector('span');check.textContent=example?'Confirmo que carga, ocupação e condições desta consulta são fictícias para treinamento.':'Conferi os pesos e a ocupação reais, o padrão e a estabilidade dos paletes, o estado da estrutura, a máquina/implementos, o piso, a rota e as interferências da manobra para esta consulta.';
+ $('newMachine').disabled=example;$('addLevel').disabled=example;
+ $('structureForm').inert=example;$('levelFields').inert=example;
+ $('saveStructureDraft').disabled=example;$('saveStructureReview').disabled=example;$('structureReview').disabled=example;
+ $('downloadLegacy').disabled=!legacyExists();
+ $('importBackup').disabled=example;
+}
+function renderSteps(){
+ const ms=currentMachine(),demoMode=state.mode==='demo',mReady=!state.storageBlocked&&machineReady(ms),fReady=!state.storageBlocked&&structureReady(),qReady=!E.queryErrors(state.query).length&&state.levels.length>0&&state.levels.every(l=>E.parseOccupancy(state.occupancy[l.id],E.positions(l.positions))!==null);
+ $('steps').innerHTML=[
+ ['equipamentos','1. Empilhadeira',demoMode?'demo':mReady?'compatible':'pending',demoMode?'Exemplo':mReady?'Conferência registrada':'Conferência pendente',ms?ms.name||'Sem nome':'Selecione e cadastre a máquina'],
+ ['estrutura','2. Estrutura e piso',demoMode?'demo':fReady?'compatible':'pending',demoMode?'Exemplo':fReady?'Conferência registrada':'Conferência pendente',state.facility.address||'Identifique um módulo'],
+ ['consulta','3. Carga e ocupação',qReady?'compatible':'pending',qReady?'Dados preenchidos':'Preencher',qReady?'Confira a ocupação de todas as posições':'Peso, dimensões e posições ocupadas']
+ ].map(([url,t,s,l,sub])=>'<a class="step-card" href="#'+url+'"><b>'+esc(t)+'</b>'+badge(demoMode?'demo':s,demoMode&&url==='consulta'?'Exemplo · '+l:l)+'<span class="hint">'+esc(sub)+'</span></a>').join('');
+}
+function renderQuery(){
+ const m=currentMachine();
+ $('machineSelect').innerHTML='<option value="">Sem empilhadeira selecionada</option>'+state.machines.map(m=>'<option value="'+esc(m.id)+'">'+esc((m.name||'Sem nome')+(m.serial?' · '+m.serial:'')+(state.mode==='demo'?'':machineReady(m)?'':' · pendente'))+'</option>').join('');
+ $('machineSelect').value=m?.id||'';
+ $('rackLabel').textContent=state.facility.address||'Não cadastrado';
+ $('machineNotice').textContent=m?(state.mode==='demo'?'Curva fictícia.':machineReady(m)?'Conferência registrada localmente. A revisão precisa estar vinculada à estrutura e ao piso.':'Máquina pendente. Consulte e registre a conferência do diagrama.'):'Nenhuma máquina selecionada. O resultado permanecerá pendente.';
+ $('queryFields').innerHTML=F.query.map(spec=>field(spec,state.query,'q-')).join('');
+ $('queryChecked').checked=state.query.checked===true;
+ renderOccupancy();renderSteps();
+}
+function renderOccupancy(){
+ $('occupancyFields').innerHTML=state.levels.length?state.levels.map(l=>{
+  const p=E.positions(l.positions),arr=String(state.occupancy[l.id]??'').split(';');
+  return '<div class="dynamic-card occupancy-card"><div><h3>'+esc(l.label||'Nível sem identificação')+'</h3><div class="hint">'+esc(mm(E.mm(l.h,true)))+' · '+(l.kind==='floor'?'Piso':'Longarinas')+'</div>'+(p?'<button type="button" class="btn secondary" data-empty="'+esc(l.id)+'" style="margin-top:8px">Nível vazio</button>':'')+'</div><div class="occ-positions">'+(p?Array.from({length:p},(_,i)=>'<label>Posição '+(i+1)+' (kg)<input inputmode="decimal" type="text" maxlength="22" autocomplete="off" placeholder="kg" data-occ="'+esc(l.id)+'" data-pos="'+i+'" value="'+esc(arr[i]??'')+'"></label>').join(''):'<p class="hint">Cadastre primeiro a quantidade de posições autorizadas.</p>')+'</div></div>';
+ }).join(''):'<div class="dynamic-card"><p>Cadastre a estrutura para informar sua ocupação.</p><a class="btn secondary" href="#estrutura">Cadastrar módulo</a></div>';
+}
+function renderMachineList(){
+ const demoMode=state.mode==='demo';
+ $('machineList').innerHTML=state.machines.length?state.machines.map(m=>{
+  const ready=machineReady(m),s=demoMode?'demo':ready?'compatible':'pending';
+  let cc='';try{const b=E.parseBands(m.curve);cc=[...new Set(b.map(x=>x.cc))].map(x=>fmt(x)+' mm').join(' · ')}catch(e){}
+  return '<div class="dynamic-card machine-item"><div><h3>'+esc(m.name||'Novo equipamento')+'</h3>'+badge(s,demoMode?'Curva fictícia':ready?'Conferido localmente':'Pendente')+'<p>'+esc([m.serial,m.type,cc].filter(Boolean).join(' · '))+'</p>'+(m.id===state.selectedMachine?'<p><b>Selecionado para a consulta</b></p>':'')+'</div><div class="actions"><button class="btn secondary" data-selectmachine="'+esc(m.id)+'" type="button">Selecionar</button><button class="btn secondary" data-editmachine="'+esc(m.id)+'" type="button">'+(demoMode?'Visualizar':'Editar')+'</button>'+(demoMode?'':'<button class="btn danger" data-deletemachine="'+esc(m.id)+'" type="button">Excluir</button>')+'</div></div>';
+ }).join(''):'<div class="dynamic-card"><p>Nenhum equipamento real cadastrado. Cadastre uma máquina usando a placa identificada por frota ou número de série.</p></div>';
+}
+function renderMachineEditor(){
+ const m=state.machines.find(m=>m.id===editing);
+ $('machineEditor').hidden=!m;if(!m)return;
+ $('machineTitle').textContent=m.name||'Novo equipamento';
+ $('machineFields').innerHTML=F.machine.map(spec=>field(spec,m,'m-')).join('');
+ $('m-curve').value=m.curve||'';$('machineReview').checked=false;
+ const example=state.mode==='demo';
+ $('machineForm').querySelectorAll('input,select,textarea').forEach(x=>x.disabled=example);
+ $('saveMachineDraft').disabled=example;$('saveMachineReview').disabled=example;
+ $('machineErrors').innerHTML='';
+ renderCurvePreview(m);
+}
+function renderCurvePreview(m){
+ const host=$('curvePreview');
+ try{
+  const b=E.parseBands(m.curve);
+  host.innerHTML='<div class="curve-preview"><b>'+b.length+' faixas cadastradas</b>'+b.slice(0,18).map(x=>'<div>'+fmt(x.cc)+' mm CC · '+fmt(x.from)+' a '+fmt(x.to)+' mm · '+kg(x.cap/100)+'</div>').join('')+(b.length>18?'<div>… demais faixas no campo acima</div>':'')+'</div>';
+ }catch(e){host.innerHTML='<div class="hint">'+esc(e.message)+'</div>'}
+}
+function renderStructure(){
+ $('structureFields').innerHTML=F.structure.map(spec=>field(spec,state.facility,'s-')).join('');
+ $('s-pattern').checked=state.facility.pattern===true;
+ renderLinks();renderLevels();$('structureReview').checked=false;renderStructureBadge();
+ $('structureErrors').innerHTML='';
+}
+function renderLinks(){
+ $('machineLinks').innerHTML=state.machines.length?state.machines.map(m=>{
+  const mk=E.machineKey(m),ok=state.mode==='demo'||machineReady(m),selected=state.facility.approvedMachines?.includes(mk);
+  return '<label class="check dynamic-card"><input type="checkbox" data-linkmachine="'+esc(m.id)+'" '+(selected?'checked':'')+' '+(!ok?'disabled':'')+'><span>'+esc((m.name||'Sem nome')+(m.serial?' · '+m.serial:''))+'<br><span class="hint">'+esc(ok?'Configuração disponível para vincular':'Confira primeiro a máquina')+'</span></span></label>';
+ }).join(''):'<p class="hint">Cadastre e confira uma empilhadeira para vincular sua configuração ao módulo.</p>';
+}
+function renderStructureBadge(){
+ $('structureBadge').className='badge '+(state.mode==='demo'?'demo':structureReady()?'compatible':'pending');
+ $('structureBadge').textContent=state.mode==='demo'?'Exemplo fictício':structureReady()?'Conferido localmente':'Pendente';
+}
+function renderLevels(){
+ $('levelFields').innerHTML=state.levels.length?state.levels.map((l,i)=>'<div class="dynamic-card"><div class="level-head"><h3>'+esc(l.label||'Novo nível '+(i+1))+'</h3><button data-removelevel="'+esc(l.id)+'" class="btn danger" type="button">Excluir nível</button></div><div class="form-grid level-fields">'+F.level.map(spec=>field(spec,l,'l-'+l.id+'-','data-level="'+esc(l.id)+'"')).join('')+'</div></div>').join(''):'<p class="hint">Adicione os níveis do módulo. Inclua o piso somente onde o projeto autorizar armazenagem direta.</p>';
+}
+function renderHistory(){
+ $('history').innerHTML=state.history?.length?state.history.map(h=>'<div class="dynamic-card"><b>'+esc(h.action)+'</b><div>'+esc(h.target||'')+'</div><span class="hint">'+esc(new Date(h.at).toLocaleString('pt-BR'))+'</span></div>').join(''):'<p class="hint">Nenhum registro de alteração neste cadastro.</p>';
+}
+function renderAll(){updateMode();renderQuery();renderMachineList();if(editing)renderMachineEditor();renderStructure();renderHistory();renderResults();renderComparison()}
+function fallback(ev){
+ const rows=ev.rows.filter(r=>r.h!==null).slice().reverse();
+ $('rackVisualWrap').innerHTML=rows.length?rows.map(r=>'<div class="fb-level"><b>'+esc(r.label)+' · '+esc(mm(r.h))+'</b>'+badge(r.status)+'</div>').join(''):'<p>Cadastre níveis para visualizar o esquema.</p>';
+}
+function metric(label,value){return '<div class="metric"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>'}
+function renderResults(){
+ const ev=E.evaluate(state,currentMachine());lastEv=ev;
+ const summary=$('resultSummary'),high=ev.highest;
+ let kind=high?(ev.demo?'demo':'compatible'):ev.rows.some(r=>r.status==='pending')||!ev.rows.length?'pending':'blocked';
+ summary.className='result-summary '+kind;
+ if(high)summary.innerHTML=badge(kind,ev.demo?'SIMULAÇÃO FICTÍCIA':'CONSULTA TÉCNICA')+'<h2 style="margin-top:9px">'+(ev.demo?'Maior nível dentro dos dados fictícios':'Maior cota compatível no cenário')+'</h2><p class="big">'+esc(high.label)+' · '+esc(mm(high.h))+'</p><p>Posições consideradas: '+esc(high.slots.join(', '))+' · '+esc(kg(high.capCalculated))+' de limite calculado por palete nesta alternativa.</p><p class="hint">As demais posições devem ser verificadas individualmente. Não é autorização de movimentação.</p>';
+ else summary.innerHTML=badge(kind,kind==='pending'?'DADOS INSUFICIENTES':'BLOQUEADO')+'<h2 style="margin-top:9px">'+(kind==='pending'?'Nenhum nível indicado. Complete os dados.':'Nenhuma posição atende ao cenário informado.')+'</h2><p>'+ (kind==='pending'?'Consulte as pendências abaixo e revise os cadastros.':'Verifique o motivo dos bloqueios por nível.')+'</p>';
+ $('resultTotals').innerHTML=[['Módulo',state.facility.address||'Não cadastrado'],['Carga nas longarinas (informada)',kg(ev.elevated)],['Carga direta no piso (informada)',kg(ev.floor)],['Palete a adicionar',kg(E.mass(state.query.weight)===null?null:E.mass(state.query.weight)/100)]].map(([a,b])=>'<div class="stat"><span>'+esc(a)+'</span><b>'+esc(b)+'</b></div>').join('');
+ $('resultAlerts').innerHTML=(ev.globalBlocked.length?'<div class="banner safety"><div><b>Restrição do módulo</b>'+listErrors(ev.globalBlocked)+'</div></div>':'')+(ev.pending.length?'<div class="panel"><h2>Pendências da consulta</h2>'+listErrors(ev.pending)+'<div class="actions"><a class="btn secondary" href="#equipamentos">Empilhadeiras</a><a class="btn secondary" href="#estrutura">Estrutura e piso</a><a class="btn primary" href="#consulta">Revisar consulta</a></div></div>':'');
+ $('resultRows').innerHTML=ev.rows.length?ev.rows.slice().reverse().map(r=>{
+  const reasons=r.reasons.filter(x=>!ev.pending.includes(x)&&!ev.globalBlocked.includes(x));
+  return '<article class="result-item '+esc(r.status)+'"><div class="result-head"><h3>'+esc(r.label)+' · '+esc(mm(r.h))+' <span class="hint">('+ (r.kind==='floor'?'piso':'longarinas')+')</span></h3>'+badge(r.status)+'</div><div class="result-metrics">'+metric('Elevação dos garfos',mm(r.lift))+metric('Capacidade da máquina',kg(r.capMachine))+metric('Carga resultante',kg(r.proposed))+metric('Limite calculado por palete',kg(r.capCalculated))+'</div><details class="info"><summary>Detalhes da posição e limites</summary><div class="result-metrics" style="margin-top:8px">'+metric('Limite por posição',kg(r.capUnit))+metric('Limite total do nível',kg(r.capLevel))+metric('Ocupação atual informada',kg(r.total))+metric('Posições consideradas',r.slots.length?r.slots.join(', '):'—')+'</div></details>'+listErrors(reasons)+(ev.pending.length?'<p class="hint" style="margin-top:8px">Veja as pendências gerais da consulta acima.</p>':'')+'</article>'
+ }).join(''):'<p>Nenhum nível cadastrado.</p>';
+ fallback(ev);window.__rackLast={rows:ev.rows.filter(r=>r.h!==null).map((r,i)=>({idx:i+1,h:r.h,st:r.status==='compatible'?'compatible':r.status==='demo'?'demo':r.status==='blocked'?'bad':'none',label:statusText[r.status],name:r.label,maxTxt:''})),pallets:1,maxOk:0};
+ if(!$('visualWrap').hidden&&window.rack3dView)window.rack3dView.update(window.__rackLast)
+}
+function renderComparison(){
+ const q=state.query,cc=E.mm(q.cc),vc=E.mm(q.vertical),h=E.mm(state.facility.allowance,true),example=state.mode==='demo';
+ const levels=state.levels.filter(l=>E.mm(l.h,true)!==null).slice().sort((a,b)=>E.mm(b.h,true)-E.mm(a.h,true));
+ $('comparison').innerHTML=(!state.machines.length||!levels.length||h===null||cc===null||vc===null)?'<p>Informe os centros de carga, o adicional de elevação, os níveis e os equipamentos antes de comparar.</p>':state.machines.map(m=>{
+  const ok=example||machineReady(m);
+  return '<div class="dynamic-card"><div class="result-head"><h3>'+esc(m.name||'Sem nome')+'</h3>'+badge(example?'demo':ok?'neutral':'pending',example?'Curva fictícia':ok?'Curva conferida':'Pendente')+'</div><p class="hint">'+esc(m.serial||'Sem identificação')+' · CC '+esc(mm(cc))+'</p>'+(ok?'<div class="result-metrics">'+levels.map(l=>{const lift=E.mm(l.h,true)+h,r=E.capacity(m,lift,cc,vc);return metric((l.label||'Nível')+' · '+mm(lift)+' garfos',r.cap!==null?kg(r.cap/100):(r.blocked?'Fora de alcance':'Sem faixa'));}).join('')+'</div>':'<p class="hint">Capacidade indisponível até nova conferência.</p>')+'</div>';
+ }).join('');
+}
+function refreshChecks(){renderSteps();renderStructureBadge();renderResults();renderComparison()}
+function navigate(name,focus=true){
+ if(!pages[name])name='consulta';
+ if(location.hash!=='#'+name)history.replaceState(null,'','#'+name);
+ page=name;
+ for(const key of Object.keys(pages)){$('page-'+key).hidden=key!==name;const a=document.querySelector('nav [data-page="'+key+'"]');if(key===name)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+ $('breadcrumb').textContent=pages[name];
+ document.querySelector('.sidebar').classList.remove('menu-open');$('menuToggle').setAttribute('aria-expanded','false');
+ if(name==='consulta')renderQuery();if(name==='resultados')renderResults();if(name==='comparativo')renderComparison();if(name==='estrutura'){renderLinks();renderStructureBadge()}if(name==='orientacoes')renderHistory();
+ if(focus){window.scrollTo(0,0);$('title-'+name).focus({preventScroll:true})}
+}
+function legacyExists(){try{return !!localStorage.getItem(OLD)}catch(e){return false}}
+function download(name,data){
+ const href=URL.createObjectURL(new Blob([data],{type:'application/json'}));const a=document.createElement('a');a.href=href;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),3000)
+}
+function normalizeImport(x){
+ if(x?.version!==2||!Array.isArray(x.machines)||!Array.isArray(x.levels)||x.machines.length>200||x.levels.length>E.MAX_LEVELS||x.mode==='demo')throw Error('Backup incompatível ou fictício.');
+ let y=fresh();
+ y.machines=x.machines.map(m=>{let t=machineBlank();for(const k of ['name','serial','type','configuration','source','reviewer','date','vertical','curve'])t[k]=str(m[k]);return t});
+ for(const k of ['address','rackDoc','floorDoc','reviewer','date','moduleCap','floorCap','palletType','allowance'])y.facility[k]=str(x.facility?.[k]);
+ y.levels=x.levels.map(l=>{let t=levelBlank();for(const k of ['label','kind','h','positions','unitCap','levelCap','maxW','maxD','maxH','maxLift'])t[k]=str(l[k]);return t});
+ for(const k of ['weight','cc','vertical','height','width','depth','quantity','palletType'])y.query[k]=str(x.query?.[k]);
+ y.history=[{at:new Date().toISOString(),action:'Backup importado como pendente',target:'Ocupação e vínculos devem ser refeitos'}];return y;
+}
+function bind(){
+ document.querySelectorAll('form').forEach(form=>form.addEventListener('submit',e=>e.preventDefault()));
+ window.addEventListener('hashchange',()=>navigate(location.hash.slice(1)));
+ $('menuToggle').addEventListener('click',()=>{let a=document.querySelector('.sidebar').classList.toggle('menu-open');$('menuToggle').setAttribute('aria-expanded',String(a))});
+ const theme=()=>{$('themeToggle').textContent=document.documentElement.dataset.theme==='light'?'Tema escuro':'Tema claro'};theme();
+ $('themeToggle').addEventListener('click',()=>{const v=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=v;try{localStorage.setItem('actionflow_theme',v)}catch(e){}theme()});
+ $('demoBtn').onclick=toggleDemo;
+ $('machineSelect').onchange=e=>{state.selectedMachine=state.machines.some(m=>m.id===e.target.value)?e.target.value:'';changed();renderQuery();renderMachineList();refreshChecks()};
+ $('queryFields').oninput=e=>{if(!F.query.some(s=>s[0]===e.target.name))return;state.query[e.target.name]=e.target.value;changed();renderSteps()};
+ $('occupancyFields').oninput=e=>{const id=e.target.dataset.occ,p=Number(e.target.dataset.pos);const l=state.levels.find(x=>x.id===id),count=l&&E.positions(l.positions);if(!count||p<0||p>=count)return;const vals=String(state.occupancy[id]??'').split(';');while(vals.length<count)vals.push('');vals[p]=e.target.value;state.occupancy[id]=vals.slice(0,count).join(';');changed();renderSteps()};
+ $('occupancyFields').onclick=e=>{const b=e.target.closest('[data-empty]');if(!b)return;const l=state.levels.find(x=>x.id===b.dataset.empty),n=l&&E.positions(l.positions);if(!n)return;if(!confirm('Confirma que todas as '+n+' posições de '+(l.label||'este nível')+' estão vazias?'))return;state.occupancy[l.id]=Array(n).fill('0').join(';');changed();renderOccupancy();renderSteps()};
+ $('queryChecked').onchange=e=>{state.query.checked=e.target.checked;save();renderSteps()};
+ $('evaluateBtn').onclick=()=>{renderResults();navigate('resultados')};
+ $('newMachine').onclick=()=>{if(state.mode==='demo')return;if(state.machines.length>=200){notify('Limite técnico de 200 equipamentos.');return}const m=machineBlank();state.machines.push(m);editing=m.id;log('Novo equipamento pendente',m.id);changed();renderMachineList();renderMachineEditor();$('machineEditor').scrollIntoView({block:'start'})};
+ $('machineList').onclick=e=>{
+  let b=e.target.closest('button');if(!b)return;
+  if(b.dataset.selectmachine){state.selectedMachine=b.dataset.selectmachine;changed();renderMachineList();renderSteps();notify('Equipamento selecionado.');return}
+  if(b.dataset.editmachine){editing=b.dataset.editmachine;renderMachineEditor();$('machineEditor').scrollIntoView({block:'start'});return}
+  if(b.dataset.deletemachine&&state.mode!=='demo'){
+   const m=state.machines.find(x=>x.id===b.dataset.deletemachine);if(!m||!confirm('Excluir '+(m.name||'este cadastro')+'? A máquina será removida da lista e dos vínculos da revisão atual.'))return;
+   // Preserva registro completo, sem mudar a seleção para outro equipamento.
+   try{localStorage.setItem('medepallet_deleted_'+Date.now()+'_'+m.id,JSON.stringify(m))}catch(e){notify('Não foi possível arquivar o cadastro. Exporte um backup antes de excluir.');return}
+   state.machines=state.machines.filter(x=>x.id!==m.id);
+   if(state.selectedMachine===m.id)state.selectedMachine='';
+   if(editing===m.id){editing=null;$('machineEditor').hidden=true}
+   state.facility.approvedMachines=(state.facility.approvedMachines||[]).filter(k=>{try{return JSON.parse(k)[0]!==m.id}catch(e){return false}});
+   invalidateStructure();log('Equipamento excluído e arquivado',m.name||m.id);changed();renderMachineList();renderSteps();renderLinks();
+  }
+ };
+ $('cancelMachine').onclick=()=>{editing=null;$('machineEditor').hidden=true};
+ $('machineForm').oninput=e=>{
+  const m=state.machines.find(m=>m.id===editing);if(!m||state.mode==='demo'||e.target.id==='machineReview')return;
+  let k=e.target.name;if(!k||!['curve',...F.machine.map(s=>s[0])].includes(k))return;
+  if(m[k]===e.target.value)return;m[k]=e.target.value;invalidateMachine(m);$('machineTitle').textContent=m.name||'Novo equipamento';$('machineErrors').innerHTML='';renderCurvePreview(m);renderMachineList();renderSteps();
+ };
+ $('saveMachineDraft').onclick=()=>{
+  let m=state.machines.find(x=>x.id===editing);if(!m||state.mode==='demo')return;
+  invalidateMachine(m);log('Equipamento salvo pendente',m.name||m.id);save();renderMachineList();renderSteps();notify('Cadastro salvo como pendente.')
+ };
+ $('saveMachineReview').onclick=()=>{
+  let m=state.machines.find(x=>x.id===editing);if(!m||state.mode==='demo')return;
+  let errors=E.machineErrors(m);
+  if(state.machines.some(x=>x.id!==m.id&&x.serial.trim()&&x.serial.trim().toLowerCase()===m.serial.trim().toLowerCase()))errors.push('Frota/número de série duplicado.');
+  if(!errors.length){if(/\bexemplo\b|\bfict[íi]c/i.test([m.name,m.serial,m.configuration,m.source,m.reviewer].join(' ')))errors.push('Substitua todos os dados de exemplo por documentação real.')}
+  if(!$('machineReview').checked)errors.push('Confirme a conferência documental antes de registrar.');
+  if(errors.length){$('machineErrors').innerHTML='<div class="banner warning"><div><b>Cadastro pendente</b>'+listErrors(errors)+'</div></div>';notify('Revise os campos destacados.');return}
+  m.origin='reviewed';m.reviewSignature=E.machineSignature(m);log('Conferência de equipamento registrada',m.name+' · '+m.serial);changed();renderMachineList();renderSteps();renderLinks();$('machineErrors').innerHTML='';$('machineReview').checked=false;
+  notify('Conferência registrada localmente. Vincule a máquina à estrutura.');
+ };
+ $('structureFields').oninput=e=>{if(state.mode==='demo'||!F.structure.some(s=>s[0]===e.target.name))return;if(state.facility[e.target.name]===e.target.value)return;state.facility[e.target.name]=e.target.value;invalidateStructure();renderStructureBadge();renderSteps()};
+ $('s-pattern').onchange=e=>{if(state.mode==='demo')return;state.facility.pattern=e.target.checked;invalidateStructure();renderStructureBadge();renderSteps()};
+ $('machineLinks').onchange=e=>{
+  if(state.mode==='demo')return;let m=state.machines.find(x=>x.id===e.target.dataset.linkmachine);if(!machineReady(m))return;
+  state.facility.approvedMachines=(state.facility.approvedMachines||[]).filter(k=>state.machines.some(x=>E.machineKey(x)===k)&&k!==E.machineKey(m));
+  if(e.target.checked)state.facility.approvedMachines.push(E.machineKey(m));invalidateStructure();renderStructureBadge();renderSteps()
+ };
+ $('addLevel').onclick=()=>{if(state.mode==='demo'||state.levels.length>=E.MAX_LEVELS){notify('Limite técnico de níveis atingido.');return}const l=levelBlank();l.label='N'+(state.levels.length+1);state.levels.push(l);invalidateStructure();log('Novo nível pendente',l.label);save();renderLevels();renderStructureBadge();renderSteps()};
+ $('levelFields').oninput=e=>{
+  if(state.mode==='demo')return;let l=state.levels.find(x=>x.id===e.target.dataset.level);if(!l||!F.level.some(s=>s[0]===e.target.name))return;
+  if(l[e.target.name]===e.target.value)return;if(['h','kind','positions'].includes(e.target.name))delete state.occupancy[l.id];
+  l[e.target.name]=e.target.value;invalidateStructure();renderStructureBadge();renderSteps()
+ };
+ $('levelFields').onclick=e=>{const b=e.target.closest('[data-removelevel]');if(!b||state.mode==='demo')return;const l=state.levels.find(x=>x.id===b.dataset.removelevel);if(!l||!confirm('Excluir '+(l.label||'este nível')+'? O cadastro e a ocupação deste nível serão arquivados.'))return;try{localStorage.setItem('medepallet_deleted_'+Date.now()+'_'+l.id,JSON.stringify({level:l,occupancy:state.occupancy[l.id]}))}catch(e){notify('Não foi possível arquivar. Exporte um backup antes de excluir.');return}state.levels=state.levels.filter(x=>x.id!==l.id);delete state.occupancy[l.id];invalidateStructure();log('Nível excluído e arquivado',l.label);save();renderLevels();renderStructureBadge();renderSteps()};
+ $('saveStructureDraft').onclick=()=>{if(state.mode==='demo')return;invalidateStructure();log('Estrutura salva pendente',state.facility.address);save();renderStructureBadge();notify('Estrutura salva como pendente.')};
+ $('saveStructureReview').onclick=()=>{
+  if(state.mode==='demo')return;const f=state.facility;
+  f.approvedMachines=(f.approvedMachines||[]).filter(k=>state.machines.some(m=>machineReady(m)&&E.machineKey(m)===k));
+  let errors=E.structureErrors(f,state.levels);
+  if(/\bexemplo\b|\bfict[íi]c/i.test([f.address,f.rackDoc,f.floorDoc,f.reviewer].join(' ')))errors.push('Documentos fictícios não podem ser conferidos no modo real.');
+  if(!$('structureReview').checked)errors.push('Confirme a conferência da estrutura, piso e manobra.');
+  if(errors.length){$('structureErrors').innerHTML='<div class="banner warning"><div><b>Cadastro pendente</b>'+listErrors(errors)+'</div></div>';notify('Revise os dados antes de registrar.');return}
+  f.origin='reviewed';f.reviewSignature=E.facilitySignature(f,state.levels);log('Conferência de estrutura e piso registrada',f.address);changed();$('structureReview').checked=false;$('structureErrors').innerHTML='';renderStructureBadge();renderSteps();notify('Conferência registrada localmente.')
+ };
+ $('show3d').onclick=()=>{
+  const open=$('visualWrap').hidden;$('visualWrap').hidden=!open;$('show3d').textContent=open?'Fechar vista 3D':'Abrir vista 3D';$('show3d').setAttribute('aria-expanded',String(open));
+  if(open){renderResults();if(!viewLoaded){viewLoaded=true;const script=document.createElement('script');script.type='module';script.src='rack3d.js?v=20261217.2';script.onerror=()=>{viewLoaded=false;notify('Visualização esquemática 2D disponível.');};document.body.appendChild(script)}else if(window.rack3dView)window.rack3dView.update(window.__rackLast)}
+ };
+ $('reset3d').onclick=()=>window.rack3dView?.resetView();
+ for(const id of ['machineForm','structureFields','levelFields','queryFields','occupancyFields']) $(id).addEventListener('change',e=>{if(e.target.tagName==='SELECT'||e.target.type==='date')$(id).oninput?.(e)});
+ $('exportBackup').onclick=()=>{const x=E.copy(state);x.query.checked=false;download((state.mode==='demo'?'MedePallet_exemplo_':'MedePallet_backup_')+now()+'.json',JSON.stringify(x,null,2))};
+ $('downloadLegacy').onclick=()=>{try{let old=localStorage.getItem(OLD);if(old)download('MedePallet_cadastro_anterior.json',old)}catch(e){notify('Cadastro anterior indisponível.')}};
+ $('importBackup').onchange=async e=>{
+  const file=e.target.files?.[0];e.target.value='';if(!file||state.mode==='demo')return;
+  try{if(file.size>8000000)throw Error('Arquivo acima do limite técnico de 8 MB.');
+   const y=normalizeImport(JSON.parse(await file.text()));
+   if(!confirm('Substituir o cadastro local pelo backup? Os registros importados ficarão pendentes. A ocupação e os vínculos deverão ser refeitos.'))return;
+   localStorage.setItem('medepallet_backup_before_import_'+Date.now(),localStorage.getItem(KEY)||JSON.stringify(real));
+   localStorage.setItem(KEY,JSON.stringify(y));state=real=y;saveDisabled=false;showStorage('');editing=null;$('machineEditor').hidden=true;renderAll();navigate('consulta');notify('Backup importado como pendente.');
+  }catch(err){notify('Importação não realizada: '+err.message)}
+ };
+}
+initial();bind();renderAll();navigate(location.hash.slice(1)||'consulta',false);
