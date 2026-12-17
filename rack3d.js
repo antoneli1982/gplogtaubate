@@ -1,8 +1,11 @@
-// Visualização 3D do porta-pallet (three.js local em vendor/three).
+// Visualização 3D do porta-pallet (three.js local em vendor/three), com materiais PBR.
 // Recebe os níveis já avaliados pelo cálculo (window.rackRenderResult) e só desenha:
 // o 3D nunca calcula nada por conta própria, então não pode divergir da tabela.
 import * as THREE from './vendor/three/three.module.min.js';
 import { OrbitControls } from './vendor/three/OrbitControls.js';
+import { RoomEnvironment } from './vendor/three/RoomEnvironment.js';
+import { RoundedBoxGeometry } from './vendor/three/RoundedBoxGeometry.js';
+import { mergeGeometries } from './vendor/three/BufferGeometryUtils.js';
 
 const host = document.getElementById('rack3d');
 const fallback = document.getElementById('rackVisualWrap');
@@ -14,6 +17,9 @@ function webglOk() {
 
 if (host && webglOk()) init();
 
+// Gerador pseudoaleatório determinístico (a cena não "treme" a cada redesenho)
+function rng(seed) { let s = (seed >>> 0) || 1; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+
 function init() {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -21,75 +27,128 @@ function init() {
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.0;
   host.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 200);
+  // Iluminação baseada em imagem (IBL): reflexos e luz ambiente fisicamente coerentes
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+
+  const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 200);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = false;
-  controls.minDistance = 3;
+  controls.minDistance = 1.2;
   controls.maxDistance = 45;
   controls.maxPolarAngle = Math.PI * 0.495;
   controls.addEventListener('change', render);
 
-  // Luzes de galpão
-  scene.add(new THREE.HemisphereLight(0xf2f6ff, 0x4a4036, 0.9));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+  // Luz principal (luminárias do galpão) + preenchimento
+  scene.add(new THREE.HemisphereLight(0xf4f7ff, 0x5a5046, 0.35));
+  const sun = new THREE.DirectionalLight(0xfff6e8, 2.1);
   sun.position.set(-8, 16, 10);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
   sun.shadow.camera.top = 16; sun.shadow.camera.bottom = -4;
-  sun.shadow.bias = -0.0004;
+  sun.shadow.bias = -0.0003; sun.shadow.normalBias = 0.02; sun.shadow.radius = 3;
   scene.add(sun);
-  const fill = new THREE.DirectionalLight(0xcfe0ff, 0.45);
+  const fill = new THREE.DirectionalLight(0xcfe0ff, 0.5);
   fill.position.set(10, 6, -6);
   scene.add(fill);
 
-  // ---------- Texturas procedurais ----------
-  function canvasTex(w, h, draw, repeatX = 1, repeatY = 1) {
-    const c = document.createElement('canvas'); c.width = w; c.height = h;
-    draw(c.getContext('2d'), w, h);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(repeatX, repeatY);
-    t.anisotropy = 4;
+  // ---------- Texturas procedurais PBR (cor, relevo e rugosidade) ----------
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  function makeCanvas(w, h, draw) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); return c; }
+  function tex(canvas, srgb, rx = 1, ry = 1) {
+    const t = new THREE.CanvasTexture(canvas);
+    t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = Math.min(8, maxAniso);
     return t;
   }
-  const concreteTex = canvasTex(512, 512, (g, w, h) => {
-    g.fillStyle = '#9a9c9e'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 9000; i++) { const v = 120 + Math.random() * 60 | 0; g.fillStyle = `rgba(${v},${v},${v},.18)`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-    g.strokeStyle = 'rgba(60,60,60,.35)'; g.lineWidth = 2; g.strokeRect(0, 0, w, h);
-  }, 8, 8);
-  const woodTex = canvasTex(256, 64, (g, w, h) => {
-    g.fillStyle = '#b98a55'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 40; i++) { g.strokeStyle = `rgba(${90 + Math.random() * 40 | 0},${60 + Math.random() * 25 | 0},30,.25)`; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); const y = Math.random() * h; g.moveTo(0, y); g.bezierCurveTo(w * .3, y + 4 * Math.random(), w * .6, y - 4 * Math.random(), w, y + 2); g.stroke(); }
-  });
-  const cardboardTex = canvasTex(256, 256, (g, w, h) => {
-    g.fillStyle = '#c49a64'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(110,75,35,${Math.random() * .08})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 1); }
-    g.fillStyle = 'rgba(150,110,60,.55)'; g.fillRect(w * .44, 0, w * .12, h); // fita
-  });
-  // Montante perfurado (furos tipo gota/retangulares em passo de ~50 mm)
-  const uprightTex = canvasTex(64, 256, (g, w, h) => {
-    g.fillStyle = '#1d4f9c'; g.fillRect(0, 0, w, h);
-    g.fillStyle = '#0b1f40';
-    for (let y = 6; y < h; y += 16) { g.fillRect(w * .22, y, w * .13, 8); g.fillRect(w * .65, y, w * .13, 8); }
-    g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, 0, w * .08, h);
-  });
+  // Mapa de normais a partir de um mapa de altura (diferenças finitas)
+  function normalFromHeight(hc, strength = 2) {
+    const w = hc.width, h = hc.height, src = hc.getContext('2d').getImageData(0, 0, w, h).data;
+    const out = document.createElement('canvas'); out.width = w; out.height = h;
+    const g = out.getContext('2d'), img = g.createImageData(w, h), d = img.data;
+    const H = (x, y) => src[(((y + h) % h) * w + ((x + w) % w)) * 4] / 255;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const dx = (H(x - 1, y) - H(x + 1, y)) * strength, dy = (H(x, y - 1) - H(x, y + 1)) * strength;
+      const l = Math.hypot(dx, dy, 1), i = (y * w + x) * 4;
+      d[i] = (dx / l * .5 + .5) * 255; d[i + 1] = (dy / l * .5 + .5) * 255; d[i + 2] = (1 / l * .5 + .5) * 255; d[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0); return out;
+  }
+  // Madeira de pinus: veios longitudinais, nós e variação de tom
+  function woodSet(base, seed) {
+    const R = rng(seed);
+    const W = 512, Hh = 128;
+    const height = makeCanvas(W, Hh, (g, w, h) => {
+      g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 70; i++) { const y = R() * h, a = .05 + R() * .18; g.strokeStyle = `rgba(${R() < .5 ? 40 : 200},${R() < .5 ? 40 : 200},${R() < .5 ? 40 : 200},${a})`; g.lineWidth = .6 + R() * 2.2; g.beginPath(); g.moveTo(0, y); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + Math.sin(x / (40 + R() * 60) + i) * (1 + R() * 3)); g.stroke(); }
+      for (let k = 0; k < 2; k++) { const kx = R() * w, ky = R() * h; for (let r = 10; r > 1; r -= 2) { g.strokeStyle = `rgba(30,30,30,${.12})`; g.beginPath(); g.ellipse(kx, ky, r * 2.2, r, 0, 0, Math.PI * 2); g.stroke(); } }
+      for (let i = 0; i < 1800; i++) { g.fillStyle = `rgba(0,0,0,${R() * .06})`; g.fillRect(R() * w, R() * h, 2 + R() * 6, 1); }
+    });
+    const color = makeCanvas(W, Hh, (g, w, h) => {
+      g.fillStyle = base; g.fillRect(0, 0, w, h);
+      g.globalCompositeOperation = 'multiply'; g.globalAlpha = .55; g.drawImage(height, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(90,55,25,${R() * .05})`; g.fillRect(0, R() * h, w, 1 + R() * 2); }
+    });
+    const rough = makeCanvas(W, Hh, (g, w, h) => { g.fillStyle = '#d6d6d6'; g.fillRect(0, 0, w, h); g.globalAlpha = .35; g.drawImage(height, 0, 0); g.globalAlpha = 1; });
+    return new THREE.MeshStandardMaterial({ map: tex(color, true), normalMap: tex(normalFromHeight(height, 3), false), normalScale: new THREE.Vector2(.6, .6), roughnessMap: tex(rough, false), roughness: 1, metalness: 0, envMapIntensity: .6 });
+  }
+  // Papelão ondulado: ondulação fina, fita adesiva e etiqueta
+  function cardboardSet() {
+    const R = rng(77), W = 512;
+    const height = makeCanvas(W, W, (g, w, h) => {
+      g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 6) { g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(0, y, w, 3); }
+      for (let i = 0; i < 1500; i++) { g.fillStyle = `rgba(0,0,0,${R() * .08})`; g.fillRect(R() * w, R() * h, 1 + R() * 4, 1 + R() * 3); }
+      g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(w * .44, 0, w * .12, h); // fita
+    });
+    const color = makeCanvas(W, W, (g, w, h) => {
+      g.fillStyle = '#b8895a'; g.fillRect(0, 0, w, h);
+      const grd = g.createLinearGradient(0, 0, w, h); grd.addColorStop(0, 'rgba(255,230,190,.10)'); grd.addColorStop(1, 'rgba(80,50,20,.12)'); g.fillStyle = grd; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(100,65,30,${R() * .07})`; g.fillRect(R() * w, R() * h, 2 + R() * 4, 1); }
+      g.fillStyle = 'rgba(200,170,120,.85)'; g.fillRect(w * .44, 0, w * .12, h);       // fita marrom
+      g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(w * .44, 0, w * .02, h);
+      // etiqueta de expedição com código de barras
+      g.fillStyle = '#f7f5ef'; g.fillRect(w * .62, h * .58, w * .3, h * .3);
+      g.fillStyle = '#1b1b1b'; for (let x = w * .64; x < w * .9; x += 2 + (R() * 4 | 0)) g.fillRect(x, h * .74, 1 + (R() * 3 | 0), h * .11);
+      g.font = 'bold 18px sans-serif'; g.fillText('PALLET 01', w * .64, h * .66);
+      g.font = '14px sans-serif'; g.fillText('↑↑  FRÁGIL', w * .64, h * .71);
+    });
+    const rough = makeCanvas(W, W, (g, w, h) => { g.fillStyle = '#e8e8e8'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a6a6a'; g.fillRect(w * .44, 0, w * .12, h); g.fillStyle = '#c8c8c8'; g.fillRect(w * .62, h * .58, w * .3, h * .3); });
+    return new THREE.MeshStandardMaterial({ map: tex(color, true), normalMap: tex(normalFromHeight(height, 2.2), false), normalScale: new THREE.Vector2(.5, .5), roughnessMap: tex(rough, false), roughness: 1, metalness: 0, envMapIntensity: .5 });
+  }
+  // Concreto polido do piso
+  function concreteSet() {
+    const R = rng(5), W = 512;
+    const height = makeCanvas(W, W, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let i = 0; i < 14000; i++) { const v = R() * 255 | 0; g.fillStyle = `rgba(${v},${v},${v},.10)`; g.fillRect(R() * w, R() * h, 1 + R() * 3, 1 + R() * 3); } g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 3; g.strokeRect(0, 0, w, h); });
+    const color = makeCanvas(W, W, (g, w, h) => { g.fillStyle = '#a3a5a6'; g.fillRect(0, 0, w, h); g.globalAlpha = .45; g.drawImage(height, 0, 0); g.globalAlpha = 1; for (let i = 0; i < 20; i++) { g.fillStyle = `rgba(60,55,50,${R() * .05})`; g.beginPath(); g.ellipse(R() * w, R() * h, 20 + R() * 80, 10 + R() * 40, R() * 3, 0, Math.PI * 2); g.fill(); } });
+    const rough = makeCanvas(W, W, (g, w, h) => { g.fillStyle = '#8a8a8a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 30; i++) { g.fillStyle = `rgba(255,255,255,${R() * .12})`; g.beginPath(); g.ellipse(R() * w, R() * h, 30 + R() * 90, 15 + R() * 50, R() * 3, 0, Math.PI * 2); g.fill(); } });
+    return new THREE.MeshStandardMaterial({ map: tex(color, true, 10, 10), normalMap: tex(normalFromHeight(height, 1.2), false, 10, 10), normalScale: new THREE.Vector2(.4, .4), roughnessMap: tex(rough, false, 10, 10), roughness: 1, metalness: 0 });
+  }
+  // Montante perfurado em aço com pintura eletrostática
+  function uprightSet(face) {
+    const height = makeCanvas(64, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#000'; if (face) for (let y = 6; y < h; y += 16) { g.fillRect(w * .22, y, w * .13, 8); g.fillRect(w * .65, y, w * .13, 8); } g.fillStyle = 'rgba(0,0,0,.5)'; g.fillRect(0, 0, w * .06, h); g.fillRect(w * .94, 0, w * .06, h); });
+    const color = makeCanvas(64, 256, (g, w, h) => { g.fillStyle = '#1d4f9c'; g.fillRect(0, 0, w, h); g.fillStyle = '#071426'; if (face) for (let y = 6; y < h; y += 16) { g.fillRect(w * .22, y, w * .13, 8); g.fillRect(w * .65, y, w * .13, 8); } });
+    return new THREE.MeshPhysicalMaterial({ map: tex(color, true), normalMap: tex(normalFromHeight(height, 4), false), roughness: .42, metalness: .15, clearcoat: .35, clearcoatRoughness: .4 });
+  }
 
+  const woods = [woodSet('#c9a171', 11), woodSet('#bf935f', 23), woodSet('#d3ad7f', 37)];
+  const woodDark = woodSet('#a8794a', 51);
   const M = {
-    floor: new THREE.MeshStandardMaterial({ map: concreteTex, roughness: .95, metalness: 0 }),
-    upright: new THREE.MeshStandardMaterial({ map: uprightTex, roughness: .45, metalness: .45 }),
-    uprightSide: new THREE.MeshStandardMaterial({ color: 0x1d4f9c, roughness: .45, metalness: .45 }),
-    brace: new THREE.MeshStandardMaterial({ color: 0x2a5fb0, roughness: .5, metalness: .4 }),
-    beam: new THREE.MeshStandardMaterial({ color: 0xf26b1d, roughness: .4, metalness: .35 }),
-    plate: new THREE.MeshStandardMaterial({ color: 0x5b6470, roughness: .6, metalness: .5 }),
-    wood: new THREE.MeshStandardMaterial({ map: woodTex, roughness: .85 }),
-    box: new THREE.MeshStandardMaterial({ map: cardboardTex, roughness: .9 }),
-    wrap: new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: .14, roughness: .15, transmission: 0, clearcoat: .6 }),
+    floor: concreteSet(),
+    upright: uprightSet(true),
+    uprightSide: uprightSet(false),
+    brace: new THREE.MeshPhysicalMaterial({ color: 0x2a5fb0, roughness: .45, metalness: .15, clearcoat: .3 }),
+    beam: new THREE.MeshPhysicalMaterial({ color: 0xf2661a, roughness: .38, metalness: .12, clearcoat: .45, clearcoatRoughness: .3 }),
+    plate: new THREE.MeshStandardMaterial({ color: 0x6b7480, roughness: .55, metalness: .7 }),
+    box: cardboardSet(),
+    // Filme stretch: plástico fino, brilhante e translúcido
+    wrap: new THREE.MeshPhysicalMaterial({ color: 0xeef6ff, transparent: true, opacity: .2, roughness: .12, metalness: 0, clearcoat: 1, clearcoatRoughness: .08, ior: 1.5, specularIntensity: 1, depthWrite: false, side: THREE.DoubleSide, envMapIntensity: 1.4 }),
     ghostBad: new THREE.MeshStandardMaterial({ color: 0xdc2626, transparent: true, opacity: .28, depthWrite: false }),
     ghostOut: new THREE.MeshStandardMaterial({ color: 0x64748b, transparent: true, opacity: .16, depthWrite: false }),
     edgeBad: new THREE.LineBasicMaterial({ color: 0xdc2626 }),
@@ -99,9 +158,9 @@ function init() {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), M.floor);
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true;
   scene.add(floor);
-  // Faixa amarela de corredor
-  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(14, .1), new THREE.MeshStandardMaterial({ color: 0xf5c400, roughness: .7 }));
-  stripe.rotation.x = -Math.PI / 2; stripe.position.set(0, .002, 1.25); scene.add(stripe);
+  // Faixa amarela de demarcação do corredor
+  const stripe = new THREE.Mesh(new THREE.PlaneGeometry(14, .1), new THREE.MeshStandardMaterial({ color: 0xf5c400, roughness: .55 }));
+  stripe.rotation.x = -Math.PI / 2; stripe.position.set(0, .002, 1.25); stripe.receiveShadow = true; scene.add(stripe);
 
   const rackGroup = new THREE.Group();
   scene.add(rackGroup);
@@ -112,7 +171,11 @@ function init() {
     return m;
   }
   function disposeGroup(g) {
-    g.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []); for (const m of ms) if (m.userData && m.userData.own) { if (m.map) m.map.dispose(); m.dispose(); } });
+    g.traverse(o => {
+      if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
+      const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+      for (const m of ms) if (m.userData && m.userData.own) { if (m.map) m.map.dispose(); m.dispose(); }
+    });
     g.clear();
   }
 
@@ -126,28 +189,68 @@ function init() {
     g.fillStyle = fg; g.font = '800 62px Inter, system-ui, sans-serif'; g.fillText(text, 28, 76);
     g.font = '600 36px Inter, system-ui, sans-serif'; const lines = [sub, sub2].filter(Boolean); lines.forEach((t, n) => g.fillText(t, 28, 126 + n * 44, 460));
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const mat = new THREE.SpriteMaterial({ map: t, depthTest: true }); mat.userData.own = true;
+    const mat = new THREE.SpriteMaterial({ map: t, depthTest: true, toneMapped: false }); mat.userData.own = true;
     const s = new THREE.Sprite(mat); s.scale.set(2.3, .9, 1); return s;
   }
   function roundRect(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
-  // Pallet PBR 1,00 x 1,20 m (frente de 1,00 m), com carga em caixas
-  function pallet(x, y, z, loadH, seed = 0) {
+  // ---------- Pallet de madeira 1,00 × 1,20 m (tipo PBR, 4 entradas) ----------
+  // Peças com cantos arredondados, juntadas em poucas malhas (desempenho com dezenas de pallets).
+  const PW = 1.0, PD = 1.2, DECK = .022, BLOCK = .1, BOARD_W = .1;
+  const PALLET_H = DECK + BLOCK + DECK + DECK; // tábua inferior + bloco + travessa + tábua superior
+  function piece(w, h, d, x, y, z, rot = 0) {
+    const g = new RoundedBoxGeometry(w, h, d, 2, Math.min(.005, h / 3, w / 3, d / 3));
+    if (rot) g.rotateY(rot);
+    g.translate(x, y, z); return g;
+  }
+  let palletParts = null;
+  function palletTemplate() {
+    if (palletParts) return palletParts;
+    const R = rng(2024);
+    const byTone = [[], [], []], dark = [];
+    // tábuas inferiores (ao longo da largura, na frente, meio e fundo)
+    for (const z of [-PD / 2 + BOARD_W / 2, 0, PD / 2 - BOARD_W / 2]) byTone[(R() * 3) | 0].push(piece(PW, DECK, BOARD_W * 1.2, 0, DECK / 2, z));
+    // 9 blocos (mais escuros, madeira de topo)
+    for (const x of [-PW / 2 + .05, 0, PW / 2 - .05]) for (const z of [-PD / 2 + .05, 0, PD / 2 - .05]) dark.push(piece(.1, BLOCK, .1, x, DECK + BLOCK / 2, z));
+    // travessas sobre os blocos (ao longo da profundidade)
+    for (const x of [-PW / 2 + .05, 0, PW / 2 - .05]) byTone[(R() * 3) | 0].push(piece(BOARD_W, DECK, PD, x, DECK + BLOCK + DECK / 2, 0));
+    // 7 tábuas do tampo, com pequenos desvios de alinhamento
+    for (let i = 0; i < 7; i++) {
+      const z = -PD / 2 + BOARD_W / 2 + i * (PD - BOARD_W) / 6;
+      byTone[i % 3].push(piece(PW + (R() - .5) * .006, DECK, BOARD_W * (i === 0 || i === 6 ? 1.3 : 1), (R() - .5) * .004, DECK + BLOCK + DECK + DECK / 2, z, (R() - .5) * .004));
+    }
+    palletParts = byTone.map((list, i) => ({ geo: mergeGeometries(list), mat: woods[i] })).concat([{ geo: mergeGeometries(dark), mat: woodDark }]);
+    palletParts.forEach(p => { p.geo.userData.shared = true; });
+    return palletParts;
+  }
+  // Carga em caixas de papelão, por altura (cacheada por centímetro)
+  const loadCache = new Map();
+  function loadTemplate(loadH) {
+    const key = Math.round(loadH * 100);
+    if (loadCache.has(key)) return loadCache.get(key);
+    const R = rng(key * 31 + 7);
+    const rows = Math.max(1, Math.round(loadH / .28)), bh = loadH / rows, cols = 2, deps = 3;
+    const boxes = [];
+    for (let r = 0; r < rows; r++) for (let i = 0; i < cols; i++) for (let j = 0; j < deps; j++) {
+      const w = PW / cols - .012, d = PD / deps - .012, hh = bh - .006;
+      const g = new RoundedBoxGeometry(w, hh, d, 2, .01);
+      g.rotateY((R() - .5) * .025);
+      g.translate(-PW / 2 + PW / cols * (i + .5) + (R() - .5) * .008, PALLET_H + bh * r + bh / 2, -PD / 2 + PD / deps * (j + .5) + (R() - .5) * .008);
+      boxes.push(g);
+    }
+    const boxGeo = mergeGeometries(boxes); boxGeo.userData.shared = true;
+    // filme stretch levemente maior que a carga, com cantos suaves
+    const wrapGeo = new RoundedBoxGeometry(PW + .014, loadH * .92, PD + .014, 3, .03);
+    wrapGeo.translate(0, PALLET_H + loadH * .46 + .01, 0); wrapGeo.userData.shared = true;
+    const t = { boxGeo, wrapGeo }; loadCache.set(key, t); return t;
+  }
+  function pallet(x, y, z, loadH) {
     const g = new THREE.Group();
-    const W = 1.0, D = 1.2, deck = .022, block = .1;
-    for (let i = 0; i < 7; i++) g.add(box(W, deck, .1, M.wood, 0, block + deck * 1.5 + deck / 2, -D / 2 + .05 + i * (D - .1) / 6));
-    for (const zz of [-D / 2 + .05, 0, D / 2 - .05]) g.add(box(W, deck, .1, M.wood, 0, block + deck * 1.5 - deck / 2, zz));
-    for (const xx of [-W / 2 + .05, 0, W / 2 - .05]) for (const zz of [-D / 2 + .05, 0, D / 2 - .05]) g.add(box(.1, block, .1, M.wood, xx, deck + block / 2, zz));
-    for (const xx of [-W / 2 + .05, 0, W / 2 - .05]) g.add(box(.1, deck, D, M.wood, xx, deck / 2, 0));
-    const baseH = block + deck * 3;
+    for (const p of palletTemplate()) { const m = new THREE.Mesh(p.geo, p.mat); m.castShadow = true; m.receiveShadow = true; g.add(m); }
     if (loadH > .05) {
-      const rows = Math.max(1, Math.round(loadH / .3)); const bh = loadH / rows;
-      for (let r = 0; r < rows; r++) for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) {
-        const b = box(W / 2 - .01, bh - .01, D / 3 - .01, M.box, -W / 4 + i * W / 2, baseH + bh * r + bh / 2, -D / 3 + j * D / 3);
-        b.rotation.y = (((r * 7 + i * 3 + j * 5 + seed) % 11) / 11 - .5) * .02; g.add(b);
-      }
-      const wrap = new THREE.Mesh(new THREE.BoxGeometry(W + .01, loadH + .02, D + .01), M.wrap);
-      wrap.position.set(0, baseH + loadH / 2, 0); g.add(wrap);
+      const t = loadTemplate(loadH);
+      const b = new THREE.Mesh(t.boxGeo, M.box); b.castShadow = true; b.receiveShadow = true; g.add(b);
+      const w = new THREE.Mesh(t.wrapGeo, M.wrap); w.renderOrder = 2; g.add(w);
     }
     g.position.set(x, y, z);
     return g;
@@ -165,9 +268,9 @@ function init() {
     g.position.set(x, y, z); return g;
   }
 
-  let firstFrame = true;
+  let firstFrame = true, focusPoint = null;
   function build(data) {
-    disposeGroup(rackGroup);
+    disposeGroup(rackGroup); focusPoint = null;
     const rows = (data.rows || []).slice().sort((a, b) => a.h - b.h);
     if (!rows.length) { render(); return; }
     const P = Math.max(1, Math.min(4, data.pallets | 0 || 1));
@@ -215,7 +318,7 @@ function init() {
         }
         for (let p = 0; p < P; p++) {
           const px = xl + gap + .5 + p * (1.0 + gap);
-          if (r.st === 'ok' || r.st === 'warn') rackGroup.add(pallet(px, baseY, 0, loadH, i * 13 + k * 5 + p));
+          if (r.st === 'ok' || r.st === 'warn') { rackGroup.add(pallet(px, baseY, 0, loadH)); if (!focusPoint || baseY < focusPoint.y - .01) focusPoint = new THREE.Vector3(px, baseY, 0); }
           else if (r.st === 'bad' || r.st === 'out') rackGroup.add(ghost(px, baseY, 0, loadH + .16, r.st));
           else rackGroup.add(pallet(px, baseY, 0, 0));
         }
@@ -262,6 +365,14 @@ function init() {
   }
   let pending = null;
   function schedule(d) { const first = !pending; pending = d; if (first) requestAnimationFrame(() => { const x = pending; pending = null; build(x); }); }
+  const near = document.createElement('button'); near.type = 'button'; near.className = 'btn rack-3d-reset'; near.style.top = '46px'; near.textContent = 'Ver pallet de perto';
+  near.onclick = () => {
+    const p = focusPoint || new THREE.Vector3(0, 0, 0);
+    controls.target.set(p.x + .1, p.y + .4, p.z + .3);
+    camera.position.set(p.x + 1.35, p.y + .75, p.z + 2.1);
+    controls.update(); render();
+  };
+  host.appendChild(near);
   window.rack3dView = {
     update: schedule,
     resetView() { firstFrame = true; if (window.__rackLast) build(window.__rackLast); }
