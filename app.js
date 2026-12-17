@@ -195,6 +195,11 @@ function fallback(ev){
 function metric(label,value){return '<div class="metric"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>'}
 function renderResults(){
  const ev=E.evaluate(state,currentMachine());lastEv=ev;
+ if(!ev.demo){
+  ev.highest=null;
+  ev.rows=ev.rows.map(r=>({...r,slots:[],capCalculated:null,status:r.status==='compatible'?'pending':r.status,reasons:[...r.reasons,ARRANGEMENT]}));
+  ev.pending=[...ev.pending,ARRANGEMENT];
+ }
  const summary=$('resultSummary'),high=ev.highest;
  let kind=high?(ev.demo?'demo':'compatible'):ev.rows.some(r=>r.status==='pending')||!ev.rows.length?'pending':'blocked';
  summary.className='result-summary '+kind;
@@ -204,7 +209,7 @@ function renderResults(){
  $('resultAlerts').innerHTML=(ev.globalBlocked.length?'<div class="banner safety"><div><b>Restrição do módulo</b>'+listErrors(ev.globalBlocked)+'</div></div>':'')+(ev.pending.length?'<div class="panel"><h2>Pendências da consulta</h2>'+listErrors(ev.pending)+'<div class="actions"><a class="btn secondary" href="#equipamentos">Empilhadeiras</a><a class="btn secondary" href="#estrutura">Estrutura e piso</a><a class="btn primary" href="#consulta">Revisar consulta</a></div></div>':'');
  $('resultRows').innerHTML=ev.rows.length?ev.rows.slice().reverse().map(r=>{
   const reasons=r.reasons.filter(x=>!ev.pending.includes(x)&&!ev.globalBlocked.includes(x));
-  return '<article class="result-item '+esc(r.status)+'"><div class="result-head"><h3>'+esc(r.label)+' · '+esc(mm(r.h))+' <span class="hint">('+ (r.kind==='floor'?'piso':'longarinas')+')</span></h3>'+badge(r.status)+'</div><div class="result-metrics">'+metric('Elevação dos garfos',mm(r.lift))+metric('Capacidade da máquina',kg(r.capMachine))+metric('Carga resultante',kg(r.proposed))+metric('Limite calculado por palete',kg(r.capCalculated))+'</div><details class="info"><summary>Detalhes da posição e limites</summary><div class="result-metrics" style="margin-top:8px">'+metric('Limite por posição',kg(r.capUnit))+metric('Limite total do nível',kg(r.capLevel))+metric('Ocupação atual informada',kg(r.total))+metric('Posições consideradas',r.slots.length?r.slots.join(', '):'—')+'</div></details>'+listErrors(reasons)+(ev.pending.length?'<p class="hint" style="margin-top:8px">Veja as pendências gerais da consulta acima.</p>':'')+'</article>'
+  return '<article class="result-item '+esc(r.status)+'"><div class="result-head"><h3>'+esc(r.label)+' · '+esc(mm(r.h))+' <span class="hint">('+ (r.kind==='floor'?'piso':'longarinas')+')</span></h3>'+badge(r.status)+'</div><div class="result-metrics">'+metric('Elevação dos garfos',mm(r.lift))+metric('Capacidade da máquina',kg(r.capMachine))+metric('Carga resultante',kg(r.proposed))+metric('Limite calculado por palete',kg(r.capCalculated))+'</div><details class="info"><summary>Detalhes da posição e limites</summary><div class="result-metrics" style="margin-top:8px">'+metric('Limite por posição',kg(r.capUnit))+metric('Limite total do nível',kg(r.capLevel))+metric('Ocupação atual informada',kg(r.total))+metric('Posições consideradas',r.slots.length?r.slots.join(', '):'Não indicado')+'</div></details><div class="actions"><button type="button" class="btn secondary" data-memory="'+esc(r.id)+'">Ver cálculo deste nível</button></div>'+listErrors(reasons)+(ev.pending.length?'<p class="hint" style="margin-top:8px">Veja as pendências gerais da consulta acima.</p>':'')+'</article>'
  }).join(''):'<p>Nenhum nível cadastrado.</p>';
  fallback(ev);window.__rackLast={rows:ev.rows.filter(r=>r.h!==null).map((r,i)=>({idx:i+1,h:r.h,st:r.status==='compatible'?'compatible':r.status==='demo'?'demo':r.status==='blocked'?'bad':'none',label:statusText[r.status],name:r.label,maxTxt:''})),pallets:1,maxOk:0};
  if(!$('visualWrap').hidden&&window.rack3dView)window.rack3dView.update(window.__rackLast)
@@ -219,43 +224,97 @@ function renderComparison(){
 }
 // Read-only technical explanation: show the actual evaluation, never authorize a new result.
 // All quotient calculations use the same integer hundredths of kg as the engine.
-function renderMemory(){
- const m=currentMachine(),f=state.facility,q=state.query,ev=E.evaluate(state,m);
- const selector=$('memoryLevel'),previous=selector.value;
+const ARRANGEMENT='O arranjo aprovado de carga por posição não é verificado pelo MedePallet. Não use a consulta para escolher vaga ou liberar carga.';
+const contextForMemory=()=>{const m=currentMachine();return {m,f:state.facility,q:state.query,ev:E.evaluate(state,m)}};
+function memoryContextHTML({m,f,q,ev}){
  const label=v=>typeof v==='string'&&v.trim()?v:'Não informado';
  const massKg=v=>{const x=E.mass(v,true);return x===null?null:x/100};
  const show=(pairs)=>'<div class="result-metrics">'+pairs.map(([a,b])=>metric(a,b)).join('')+'</div>';
  const mode=ev.demo?'SIMULAÇÃO FICTÍCIA · sem uso operacional':'Consulta técnica · documentos informados pelo usuário';
- $('memoryContext').innerHTML='<div class="banner '+(ev.demo?'warning':'safety')+'"><div><b>'+esc(mode)+'</b><p>O registro de conferência local não comprova autenticidade do documento, assinatura ou ART.</p></div></div>'+
+ return '<div class="banner '+(ev.demo?'warning':'safety')+'"><div><b>'+esc(mode)+'</b><p>O registro de conferência local não comprova autenticidade do documento, assinatura ou ART. As referências gerais não fornecem limites para o módulo avaliado.</p></div></div>'+
  '<div class="memory-grid"><article class="memory-card"><div class="result-head"><h3>Documento da máquina</h3>'+badge(ev.demo?'demo':machineReady(m)?'neutral':'pending',ev.demo?'Fictício':machineReady(m)?'Conferência registrada':'Pendente')+'</div>'+show([['Máquina / modelo',label(m?.name)],['Frota / série',label(m?.serial)],['Configuração',label(m?.configuration)],['Placa / diagrama / revisão',label(m?.source)],['Conferente',label(m?.reviewer)],['Data',label(m?.date)]])+'</article>'+
- '<article class="memory-card"><div class="result-head"><h3>Documentos da instalação</h3>'+badge(ev.demo?'demo':structureReady()?'neutral':'pending',ev.demo?'Fictício':structureReady()?'Conferência registrada':'Pendente')+'</div>'+show([['Módulo',label(f.address)],['Projeto / documento estrutural',label(f.rackDoc)],['Documento do piso e circulação',label(f.floorDoc)],['Conferente',label(f.reviewer)],['Data',label(f.date)],['Padrão de palete / apoio',label(f.palletType)]])+'</article></div>'+
+ '<article class="memory-card"><div class="result-head"><h3>Documentos da instalação</h3>'+badge(ev.demo?'demo':structureReady()?'neutral':'pending',ev.demo?'Fictício':structureReady()?'Conferência registrada':'Pendente')+'</div>'+show([['Módulo',label(f.address)],['Projeto / documento estrutural',label(f.rackDoc)],['Documento do piso e circulação',label(f.floorDoc)],['Conferente',label(f.reviewer)],['Data',label(f.date)],['Padrão de palete / apoio',label(f.palletType)],['Capacidade cadastrada do módulo (longarinas)',kg(massKg(f.moduleCap))],['Capacidade cadastrada de armazenagem direta no piso',kg(massKg(f.floorCap))]])+'</article></div>'+
  show([['Peso bruto por palete informado',kg(massKg(q.weight))],['Quantidade proposta',fmt(E.positions(q.quantity))],['Centro horizontal',mm(E.mm(q.cc))],['Centro vertical',mm(E.mm(q.vertical))],['Altura da carga',mm(E.mm(q.height))],['Largura × profundidade',mm(E.mm(q.width))+' × '+mm(E.mm(q.depth))],['Confirmação da consulta',q.checked?'Registrada nesta sessão':'Pendente']]);
- selector.innerHTML=ev.rows.length?ev.rows.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.label+' · '+mm(r.h)+' · '+statusText[r.status])+'</option>').join(''):'<option value="">Nenhum nível cadastrado</option>';
+}
+function renderMemory(){
+ const ctx=contextForMemory(),ev=ctx.ev,selector=$('memoryLevel'),prev=selector.value;
+ $('memoryContext').innerHTML=memoryContextHTML(ctx);
+ selector.innerHTML=ev.rows.length?ev.rows.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.label+' · '+mm(r.h)+' · '+statusText[memoryStatus(r,ev)])+'</option>').join(''):'<option value="">Nenhum nível cadastrado</option>';
  selector.disabled=!ev.rows.length;
- const defaultId=ev.rows.some(r=>r.id===previous)?previous:ev.highest?.id??ev.rows[0]?.id??'';
- selector.value=defaultId;
- const r=ev.rows.find(x=>x.id===defaultId);
- if(!r){$('memoryCalculation').innerHTML='<div class="memory-note"><b>Memória numérica indisponível</b><p>Cadastre o equipamento, o módulo e a carga para visualizar a memória de um nível.</p>'+listErrors(ev.pending)+'<div class="actions"><a class="btn secondary" href="#consulta">Abrir consulta</a></div></div>';return}
+ selector.value=ev.rows.some(r=>r.id===prev)?prev:(ev.demo?ev.highest?.id:null)??ev.rows[0]?.id??'';
+ $('memoryCalculation').innerHTML=memoryLevelHTML(ctx,ev.rows.find(x=>x.id===selector.value));
+}
+function memoryStatus(r,ev){return !ev.demo&&r.status==='compatible'?'pending':r.status}
+function memoryLevelHTML({m,f,q,ev},r){
+ if(!r)return '<div class="memory-note"><b>Memória numérica indisponível</b><p>Cadastre o equipamento, o módulo e a carga.</p>'+listErrors(ev.pending)+'</div>';
+ const massKg=v=>{const x=E.mass(v,true);return x===null?null:x/100};
+ const show=pairs=>'<div class="result-metrics">'+pairs.map(([a,b])=>metric(a,b)).join('')+'</div>';
  const l=state.levels.find(x=>x.id===r.id),floor=r.kind==='floor',n=E.positions(q.quantity),p=E.mass(q.weight),a=E.mm(f.allowance,true),occ=E.parseOccupancy(state.occupancy[r.id],E.positions(l.positions));
  const h=r.h, cglobal=massKg(floor?f.floorCap:f.moduleCap);
  const complete=state.levels.every(v=>E.parseOccupancy(state.occupancy[v.id],E.positions(v.positions))!==null);
  const globalTotal=complete?(floor?ev.floor:ev.elevated):null;
- const status='<div class="result-head"><h3>'+esc(r.label)+' · '+esc(mm(r.h))+' ('+(floor?'piso':'longarinas')+')</h3>'+badge(r.status)+'</div>';
+ const status='<div class="result-head"><h3>'+esc(r.label)+' · '+esc(mm(r.h))+' ('+(floor?'piso':'longarinas')+')</h3>'+badge(memoryStatus(r,ev))+'</div>';
  const geometry=show([['Cota de apoio h',mm(h)],['Adicional a',mm(a)],['Elevação H',mm(r.lift)],['Elevação máxima do endereço',mm(E.mm(l.maxLift,true))],['Altura admissível da carga',mm(E.mm(l.maxH))],['Largura × profundidade admissíveis',mm(E.mm(l.maxW))+' × '+mm(E.mm(l.maxD))]]);
- const occupancy=show([['Ocupação atual S',kg(r.total)],['Carga a adicionar A',kg(p!==null&&n!==null?p*n/100:null)],['Carga resultante S + A',kg(r.proposed)],['Limite por posição',kg(r.capUnit)],['Limite total do nível',kg(r.capLevel)],['Limite global cadastrado',kg(cglobal)],['Ocupação global T (completa)',kg(globalTotal)],['Posições consideradas',r.slots.length?r.slots.join(', '):'Não disponíveis']]);
+ const occupancy=show([['Ocupação atual S',kg(r.total)],['Carga a adicionar A',kg(p!==null&&n!==null?p*n/100:null)],['Carga resultante S + A',kg(r.proposed)],['Limite por posição',kg(r.capUnit)],['Limite total do nível',kg(r.capLevel)],['Limite global cadastrado',kg(cglobal)],['Ocupação global T (completa)',kg(globalTotal)],['Posições do nível cadastradas',fmt(E.positions(l.positions))],['Posições simuladas',ev.demo&&r.slots.length?r.slots.join(', '):'Não indicadas']]);
  let html=status+'<div class="memory-card"><h3>Elevação e geometria</h3>'+geometry+(r.lift!==null?'<div class="formula">H = '+esc(mm(h))+' + '+esc(mm(a))+' = '+esc(mm(r.lift))+'</div>':'')+'</div><div class="memory-card"><h3>Ocupação e limites cadastrados</h3>'+occupancy+(occ?'<p>Massas informadas por posição: '+esc(occ.map((v,i)=>(i+1)+': '+kg(v/100)).join('; '))+'</p>':'<p>Ocupação incompleta. Um campo em branco não é considerado posição vazia.</p>')+'</div>';
- if(r.capCalculated!==null&&(r.status==='compatible'||r.status==='demo')){
-   const levelC=E.mass(l.levelCap,true);
-   const currentC=E.mass(r.total,true),remainingC=E.mass(r.capRemainingModule,true),machineC=E.mass(r.capMachine,true),unitC=E.mass(l.unitCap,true);
-   const candidates=[['Capacidade residual da máquina',machineC],['Limite por posição',unitC],['Saldo do nível por palete',Math.floor((levelC-currentC)/n)],['Saldo '+(floor?'do piso':'do módulo')+' por palete',Math.floor(remainingC/n)]];
-   const minimum=E.mass(r.capCalculated,true), controlling=candidates.filter(x=>x[1]===minimum).map(x=>x[0]).join('; ');
-   const band=E.parseBands(m.curve).find(b=>b.cc===E.mm(q.cc)&&b.from<=r.lift&&r.lift<=b.to);
-   html+='<div class="memory-card"><h3>Faixa de capacidade utilizada</h3>'+show([['Faixa de elevação',mm(band.from)+' a '+mm(band.to)],['Centro horizontal da faixa',mm(band.cc)],['Centro vertical máximo documentado',mm(E.mm(m.vertical))],['Capacidade residual Cmáq',kg(r.capMachine)]])+'</div>'+
-   '<div class="memory-card"><h3>Substituição numérica</h3><div class="formula">S final = '+esc(kg(r.total))+' + ('+esc(fmt(n))+' × '+esc(kg(p/100))+') = '+esc(kg(r.proposed))+'</div><div class="formula">Saldo do nível / n = ('+esc(kg(r.capLevel))+' − '+esc(kg(r.total))+') / '+esc(fmt(n))+' = '+esc(kg(candidates[2][1]/100))+'</div><div class="formula">Saldo '+(floor?'do piso':'do módulo')+' / n = ('+esc(kg(cglobal))+' − '+esc(kg(globalTotal))+') / '+esc(fmt(n))+' = '+esc(kg(candidates[3][1]/100))+'</div><p>Parcelas divididas arredondadas para baixo ao centésimo de kg.</p>'+show(candidates.map(([k,v])=>[k,kg(v/100)]))+'<div class="formula">C = mín [ '+esc(candidates.map(x=>fmt(x[1]/100)).join('; '))+' ] kg = '+esc(kg(r.capCalculated))+'</div><p><b>Critério limitante:</b> '+esc(controlling)+'.</p><p>'+esc(ev.demo?'Resultado fictício, exclusivamente didático.':'Limite calculado para a alternativa e a carga informadas; não autoriza movimentação.')+'</p></div>';
+ const upper=ev.rows.find(x=>h!==null&&x.h!==null&&x.h>h);
+ const loadH=E.mm(q.height), cGlobal=E.mass(floor?f.floorCap:f.moduleCap,true), tGlobal=E.mass(globalTotal,true), sLevel=E.mass(r.total,true), cLevel=E.mass(l.levelCap,true);
+ const yes=v=>v!==null;
+ const formula=t=>'<div class="formula">'+esc(t)+'</div>';
+ if(upper&&r.lift!==null&&loadH!==null)html+=formula('Comparação com apoio superior: '+mm(r.lift)+' + '+mm(loadH)+' = '+mm(r.lift+loadH)+(r.lift+loadH<upper.h?' < ':' ≥ ')+mm(upper.h));
+ const band=r.lift===null||r.capMachine===null?null:E.parseBands(m.curve).find(b=>b.cc===E.mm(q.cc)&&b.from<=r.lift&&r.lift<=b.to);
+ if(band&&r.capMachine!==null)html+='<div class="memory-card"><h3>Faixa de capacidade utilizada</h3>'+show([['Faixa de elevação',mm(band.from)+' a '+mm(band.to)],['Centro horizontal da faixa',mm(band.cc)],['Centro vertical máximo documentado',mm(E.mm(m.vertical))],['Capacidade residual da máquina',kg(r.capMachine)]])+'</div>';
+ const cands=[['Capacidade residual da máquina',r.capMachine],['Limite cadastrado por posição',r.capUnit],['Saldo do nível por palete',[cLevel,sLevel,n].every(yes)?Math.floor((cLevel-sLevel)/n)/100:null],['Saldo do '+(floor?'piso':'módulo')+' por palete',[cGlobal,tGlobal,n].every(yes)?Math.floor((cGlobal-tGlobal)/n)/100:null]];
+ html+='<div class="memory-card"><h3>Substituição numérica</h3>'+
+  (r.proposed!==null&&p!==null&&n!==null?formula('Carga resultante = '+kg(r.total)+' + ('+fmt(n)+' × '+kg(p/100)+') = '+kg(r.proposed)):'')+
+  (cands[2][1]!==null?formula('Saldo do nível / n = ('+kg(r.capLevel)+' − '+kg(r.total)+') / '+fmt(n)+' = '+kg(cands[2][1])):'')+
+  (cands[3][1]!==null?formula('Saldo do '+(floor?'piso':'módulo')+' / n = ('+kg(cglobal)+' − '+kg(globalTotal)+') / '+fmt(n)+' = '+kg(cands[3][1])):'')+
+  show(cands)+'<p>Parcelas divididas arredondadas para baixo ao centésimo de kg. Traço indica dado não disponível.</p></div>';
+ if(ev.demo&&r.status==='demo'&&r.capCalculated!==null){
+  html+=formula('Limite fictício = mínimo de ['+cands.map(x=>kg(x[1])).join('; ')+'] = '+kg(r.capCalculated))+
+  '<p><b>Critério limitante:</b> '+esc(cands.filter(x=>x[1]===r.capCalculated).map(x=>x[0]).join('; '))+'. Exemplo exclusivamente didático.</p>';
  }else{
-   html+='<div class="banner '+(r.status==='blocked'?'safety':'warning')+'"><div><b>Limite calculado não disponível</b><p>O motor não apresenta capacidade final para esta alternativa enquanto houver bloqueios ou pendências.</p>'+listErrors(r.reasons)+'</div></div>';
+  html+='<div class="banner safety"><div><b>Limite final não apresentado</b>'+listErrors([...r.reasons,...(ev.demo?[]:[ARRANGEMENT])])+'</div></div>';
  }
- $('memoryCalculation').innerHTML=html;
+ return html;
+}
+function printMemory(){
+ const ctx=contextForMemory(),ev=ctx.ev;
+ const section=$('page-memoria');
+ const references=[...section.querySelectorAll('.panel')].slice(1).map(el=>el.outerHTML).join('');
+ const report=document.createElement('article');report.id='mp-print-report';
+ report.innerHTML='<h1>MedePallet · Memória de cálculo</h1><p>Consulta em '+esc(new Date().toLocaleString('pt-BR'))+' (horário local) · revisão do relatório 2.2 · motor 2.0</p><p><b>Não é laudo, projeto estrutural ou autorização de movimentação.</b></p>'+memoryContextHTML(ctx)+
+  (ev.demo&&ev.highest?'<p><b>Maior cota do exemplo:</b> '+esc(ev.highest.label)+' · '+esc(mm(ev.highest.h))+' (maior cota entre os níveis que passaram no teste fictício).</p>':'')+
+  (ev.rows.length?ev.rows.map(r=>'<section class="print-level">'+memoryLevelHTML(ctx,r)+'</section>').join(''):memoryLevelHTML(ctx,null))+references;
+ document.getElementById(report.id)?.remove();document.body.append(report);document.body.classList.add('mp-printing');
+ try{window.print()}catch{clearMemoryPrint();notify('Não foi possível abrir a impressão neste navegador.')}
+}
+function clearMemoryPrint(){document.getElementById('mp-print-report')?.remove();document.body.classList.remove('mp-printing')}
+function bindMemoryReport(){
+ for(const name of ['resultados','memoria']){
+  const button=document.createElement('button');button.type='button';button.className='btn secondary';button.textContent='Imprimir / salvar PDF';button.onclick=printMemory;
+  const head=$('page-'+name).querySelector('.page-head');(head.querySelector('.header-actions')||head).append(button);
+ }
+ $('resultRows').addEventListener('click',e=>{const b=e.target.closest('[data-memory]');if(!b)return;navigate('memoria');$('memoryLevel').value=b.dataset.memory;renderMemory()});
+ const style=document.createElement('style');style.textContent=`
+ #mp-print-report{display:none}
+ @page{size:A4 portrait;margin:12mm}
+ @media print{
+ body.mp-printing>:not(#mp-print-report){display:none!important}
+ html,body{background:white!important;color:#10223b!important;height:auto!important;overflow:visible!important}
+ body.mp-printing>#mp-print-report{display:block!important;color:#10223b!important;font-family:Montserrat,Arial,sans-serif;font-size:10pt;line-height:1.35}
+ #mp-print-report h1{font-size:19pt}#mp-print-report h2{font-size:14pt}#mp-print-report h3{font-size:11pt}
+ #mp-print-report :is(h1,h2,h3,p,b,span,li,a){color:#10223b!important;overflow-wrap:anywhere}
+ #mp-print-report :is(h2,h3){break-after:avoid}#mp-print-report .print-level{break-before:page}
+ #mp-print-report :is(.metric,.formula,.banner,.sources li){break-inside:avoid}
+ #mp-print-report :is(.memory-card,.panel,.banner,.memory-note,.result-head,.metric,.formula,.badge){background:white!important;color:#10223b!important;box-shadow:none!important;border-color:#b7c6d7!important}
+ #mp-print-report .result-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+ #mp-print-report .memory-grid{display:block}#mp-print-report .memory-card{margin:5px 0;padding:8px}
+ #mp-print-report .actions,#mp-print-report a[href^="#"]{display:none!important}
+ #mp-print-report .sources a[href^="http"]::after{content:" — " attr(href);display:block;font-size:8pt}
+ }`;
+ document.head.append(style);
+ window.addEventListener('afterprint',clearMemoryPrint);
 }
 
 function refreshChecks(){renderSteps();renderStructureBadge();renderResults();renderComparison()}
@@ -290,6 +349,7 @@ function bind(){
  $('themeToggle').addEventListener('click',()=>{const v=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=v;try{localStorage.setItem('actionflow_theme',v)}catch(e){}theme()});
  $('demoBtn').onclick=toggleDemo;
  $('memoryLevel').onchange=()=>renderMemory();
+ bindMemoryReport();
  $('machineSelect').onchange=e=>{state.selectedMachine=state.machines.some(m=>m.id===e.target.value)?e.target.value:'';changed();renderQuery();renderMachineList();refreshChecks()};
  $('queryFields').oninput=e=>{if(!F.query.some(s=>s[0]===e.target.name))return;state.query[e.target.name]=e.target.value;changed();renderSteps()};
  $('occupancyFields').oninput=e=>{const id=e.target.dataset.occ,p=Number(e.target.dataset.pos);const l=state.levels.find(x=>x.id===id),count=l&&E.positions(l.positions);if(!count||p<0||p>=count)return;const vals=String(state.occupancy[id]??'').split(';');while(vals.length<count)vals.push('');vals[p]=e.target.value;state.occupancy[id]=vals.slice(0,count).join(';');changed();renderSteps()};
