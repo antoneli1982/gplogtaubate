@@ -247,6 +247,23 @@ html[data-theme="light"] .topbar{background:rgba(244,247,251,.88)}
 @media(max-width:1180px){.rack-grid{grid-template-columns:1fr}}
 @media(max-width:860px){.rack-visual{max-width:260px}.rack-3d{height:360px}}
 @media(max-width:560px){.rack-row2{grid-template-columns:1fr}.rack-eq-item{flex-direction:column;align-items:flex-start}}
+.rack-stage{position:relative;height:calc(100vh - 100px);min-height:520px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(180deg,#e9eef5 0%,#f6f8fb 55%,#d9dde2 100%)}
+[data-theme="dark"] .rack-stage{background:linear-gradient(180deg,#1a2333 0%,#283246 55%,#3a4250 100%)}
+.rack-stage .rack-3d{position:absolute;inset:0;height:auto;border:0;border-radius:0;background:transparent}
+.rack-stage #rackVisualWrap{position:absolute;right:24px;top:24px;bottom:24px;overflow:auto}
+.stage-panel{position:absolute;left:14px;top:14px;bottom:14px;width:340px;overflow:auto;padding:14px;border-radius:14px;background:rgba(255,255,255,.86);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:var(--shadow-md);z-index:3}
+[data-theme="dark"] .stage-panel{background:rgba(10,16,28,.84)}
+.stage-panel .rack-verdict{margin-bottom:12px;padding:12px 14px}
+.stage-panel .rack-verdict strong{font-size:22px}
+.stage-panel .field{margin-bottom:10px}
+.stage-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.stage-head b{font-size:13px}.stage-hide{height:30px;font-size:11px}
+.stage-links{display:grid;gap:8px;margin-top:12px}.stage-links .btn{justify-content:center}
+.stage-show{position:absolute;left:14px;top:14px;z-index:3;display:none}
+.rack-stage.panel-hidden .stage-panel{display:none}.rack-stage.panel-hidden .stage-show{display:inline-flex}
+#page-3d{padding-top:12px}
+.rack-stage .rack-3d-help{left:auto;right:10px}
+@media(max-width:860px){.rack-stage{height:auto;min-height:0;overflow:visible;border:0;background:none}.rack-stage .rack-3d{position:relative;inset:auto;height:62vh;border:1px solid var(--line);border-radius:14px}.rack-stage .rack-3d.ready{display:block}[data-theme="dark"] .rack-stage .rack-3d{background:linear-gradient(180deg,#1a2333,#3a4250)}.rack-stage .rack-3d{background:linear-gradient(180deg,#e9eef5,#d9dde2)}.stage-panel{position:static;width:auto;margin-top:12px;backdrop-filter:none}.rack-stage #rackVisualWrap{position:static}.stage-show{position:static;margin-top:12px}.stage-hide{display:none}.rack-stage.panel-hidden .stage-panel{display:block}.rack-stage.panel-hidden .stage-show{display:none}}
 </style>
 </head>
 <body>
@@ -258,7 +275,11 @@ html[data-theme="light"] .topbar{background:rgba(244,247,251,.88)}
     </div>
     <div class="nav-label">Operação</div>
     <nav class="nav">
-      <button class="active" data-page="rack" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 21V3M20 21V3M4 8h16M4 14h16"/><rect x="7" y="4.5" width="4" height="3.5" rx=".5"/><rect x="13" y="10.5" width="4" height="3.5" rx=".5"/></svg>Porta-pallet</button>
+      <button class="active" data-page="3d" type="button" onclick="rackNav('3d')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 22V12M21 7l-9 5-9-5"/></svg>Vista 3D</button>
+      <button data-page="niveis" type="button" onclick="rackNav('niveis')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 21V3M20 21V3M4 8h16M4 14h16"/></svg>Níveis e cálculo</button>
+      <button data-page="comparativo" type="button" onclick="rackNav('comparativo')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 19V9M10 19V5M16 19v-7M22 19V3"/></svg>Comparativo</button>
+      <button data-page="cadastros" type="button" onclick="rackNav('cadastros')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Cadastros</button>
+      <button data-page="fontes" type="button" onclick="rackNav('fontes')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h6"/></svg>Fontes e normas</button>
     </nav>
   </aside>
 
@@ -266,7 +287,7 @@ html[data-theme="light"] .topbar{background:rgba(244,247,251,.88)}
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:10px">
         <button class="icon-btn mobile-menu" onclick="document.getElementById('sidebar').classList.toggle('open')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-        <div class="top-left"><h1 id="headerTitle">Porta-pallet</h1><p id="headerSubtitle">Peso x altura: até qual nível cada equipamento pode armazenar.</p></div>
+        <div class="top-left"><h1 id="headerTitle">Porta-pallet · vista 3D</h1><p id="headerSubtitle">Peso x altura: até qual nível cada equipamento pode armazenar.</p></div>
       </div>
       <div class="top-actions">
         <button class="icon-btn theme-toggle" id="themeToggle" title="Alternar tema" aria-label="Alternar tema claro e escuro" onclick="toggleTheme()">
@@ -276,12 +297,13 @@ html[data-theme="light"] .topbar{background:rgba(244,247,251,.88)}
       </div>
     </header>
 
-    <section class="page active" id="page-rack">
-      <div class="page-title"><div><h2>Porta-pallet · peso x altura</h2><p>Informe o peso do pallet e o equipamento: o sistema mostra até qual nível do porta-pallet a carga pode ser armazenada.</p></div></div>
-      <div class="rack-warning"><span>⚠️</span><div><b>Ferramenta de apoio.</b> Os equipamentos pré-cadastrados são <b>exemplos genéricos</b>: substitua pelos valores da <b>placa de capacidade</b> (diagrama de carga) de cada máquina. O resultado não substitui a placa do equipamento, o projeto/placa de carga do fabricante do porta-pallet nem a NR-11/NR-12. Veja <a href="#rackFontes" style="color:inherit;font-weight:800">Fontes, normas e método</a>.</div></div>
-      <div class="grid rack-grid">
-        <div class="card panel">
-          <div class="panel-head"><div><h3>Dados da carga</h3><span>Os campos são salvos neste navegador</span></div></div>
+    <section class="page active" id="page-3d">
+      <div class="rack-stage" id="rackStage">
+        <div class="rack-3d" id="rack3d"><span class="rack-3d-help">Arraste para girar · role/pinça para zoom · botão direito para mover</span><button class="btn rack-3d-reset" type="button" onclick="window.rack3dView&&window.rack3dView.resetView()">Centralizar</button></div>
+        <div id="rackVisualWrap" style="max-width:240px"><div class="rack-visual" id="rackVisual"></div><div class="rack-floor"></div></div>
+        <aside class="stage-panel" id="stagePanel">
+          <div class="stage-head"><b>Consulta de carga</b><button type="button" class="btn ghost stage-hide" onclick="rackPanel(false)" title="Ocultar painel">Ocultar ✕</button></div>
+          <div class="rack-verdict" id="rackVerdict"></div>
           <div class="field"><label>Equipamento</label><select id="rackEquip"></select></div>
           <div class="field"><label>Peso do pallet (kg)</label><input id="rackWeight" type="number" min="0" step="10" placeholder="Ex.: 1000"></div>
           <div class="rack-hint" style="margin-bottom:12px">Peso total: carga + o próprio pallet (pese ou use o peso informado pelo fornecedor).</div>
@@ -291,32 +313,38 @@ html[data-theme="light"] .topbar{background:rgba(244,247,251,.88)}
           </div>
           <div class="field"><label>Centro de carga real (mm)</label><input id="rackLoadCenter" type="number" min="1" step="10" value="600"></div>
           <div class="rack-hint">Metade da profundidade do pallet (1,20 m → 600 mm; 1,00 m → 500 mm). Se for maior que o centro de carga da placa, a capacidade cai proporcionalmente.</div>
-        </div>
-        <div class="card panel">
-          <div class="panel-head"><div><h3>Resultado</h3><span id="rackResultSub">—</span></div></div>
-          <div class="rack-result">
-            <div class="rack-verdict" id="rackVerdict"></div>
-            <div class="rack-3d" id="rack3d"><span class="rack-3d-help">Arraste para girar · role/pinça para zoom · botão direito para mover</span><button class="btn rack-3d-reset" type="button" onclick="window.rack3dView&&window.rack3dView.resetView()">Centralizar</button></div>
-            <div id="rackVisualWrap" style="max-width:240px"><div class="rack-visual" id="rackVisual"></div><div class="rack-floor"></div></div>
-            <div>
-              <div class="table-wrap"><table class="table"><thead><tr><th>Nível</th><th>Altura viga</th><th>Elevação</th><th>Cap. máquina</th><th>Viga (par)</th><th>Máx. por pallet</th><th>Carga no nível</th><th>Margem</th><th>Status</th><th>Memória</th></tr></thead><tbody id="rackTable"></tbody></table></div>
-            </div>
-          </div>
-        </div>
+          <div class="stage-links"><button type="button" class="btn" onclick="rackNav('niveis')">Níveis e memória de cálculo</button><button type="button" class="btn" onclick="rackNav('comparativo')">Comparativo</button></div>
+        </aside>
+        <button type="button" class="btn primary stage-show" id="stageShow" onclick="rackPanel(true)">Mostrar consulta</button>
       </div>
+    </section>
 
+    <section class="page" id="page-niveis">
+      <div class="page-title"><div><h2>Níveis e memória de cálculo</h2><p id="rackResultSub">—</p></div><button type="button" class="btn" onclick="rackNav('3d')">Voltar ao 3D</button></div>
+      <div class="rack-verdict" id="rackVerdict2"></div>
+      <div class="card panel">
+        <div class="panel-head"><div><h3>Resultado por nível</h3><span>Clique em "Ver cálculo" para abrir o passo a passo do nível</span></div></div>
+                <div class="table-wrap"><table class="table"><thead><tr><th>Nível</th><th>Altura viga</th><th>Elevação</th><th>Cap. máquina</th><th>Viga (par)</th><th>Máx. por pallet</th><th>Carga no nível</th><th>Margem</th><th>Status</th><th>Memória</th></tr></thead><tbody id="rackTable"></tbody></table></div>
+      </div>
       <div class="card panel rack-section-gap rack-mem" id="rackMemoria">
         <div class="panel-head"><div><h3>Memória de cálculo por nível</h3><span>Passo a passo de cada situação, com os números usados no resultado acima</span></div><button class="btn" type="button" onclick="rackMemAll(true)">Abrir todos</button></div>
         <div id="rackMemInputs" class="inputs"></div>
         <div id="rackMemList"></div>
       </div>
+    </section>
 
-      <div class="card panel rack-section-gap">
+    <section class="page" id="page-comparativo">
+      <div class="page-title"><div><h2>Comparativo entre equipamentos</h2><p>Nível máximo de cada equipamento para o peso e o porta-pallet informados.</p></div></div>
+      <div class="card panel ">
         <div class="panel-head"><div><h3>Comparativo entre equipamentos</h3><span>Nível máximo de cada equipamento para o peso informado</span></div></div>
         <div class="table-wrap"><table class="table"><thead><tr><th>Equipamento</th><th>Tipo</th><th>Elevação máx.</th><th>Cap. nominal</th><th>Nível máximo</th><th>Altura</th></tr></thead><tbody id="rackCompare"></tbody></table></div>
       </div>
+    </section>
 
-      <div class="grid settings-grid rack-section-gap">
+    <section class="page" id="page-cadastros">
+      <div class="page-title"><div><h2>Cadastros</h2><p>Níveis do porta-pallet e equipamentos com a tabela da placa de capacidade.</p></div></div>
+      <div class="rack-warning"><span>⚠️</span><div><b>Ferramenta de apoio.</b> Os equipamentos pré-cadastrados são <b>exemplos genéricos</b>: substitua pelos valores da <b>placa de capacidade</b> (diagrama de carga) de cada máquina. O resultado não substitui a placa do equipamento, o projeto/placa de carga do fabricante do porta-pallet nem a NR-11/NR-12. Veja <a href="#fontes" onclick="rackNav('fontes');return false" style="color:inherit;font-weight:800">Fontes, normas e método</a>.</div></div>
+      <div class="grid settings-grid">
         <div class="card setting-card">
           <h3>Porta-pallet (níveis)</h3>
           <p>Altura da face superior da viga em relação ao piso e capacidade do par de vigas (placa do fabricante). Nível no piso: altura 0 e capacidade em branco.</p>
@@ -351,8 +379,12 @@ html[data-theme="light"] .topbar{background:rgba(244,247,251,.88)}
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="card panel rack-section-gap rack-src" id="rackFontes">
+    <section class="page" id="page-fontes">
+      <div class="page-title"><div><h2>Fontes, normas e método</h2><p>O que vem de norma, o que vem da placa e o que é critério interno.</p></div></div>
+      <div class="rack-warning"><span>⚠️</span><div><b>Ferramenta de apoio.</b> Os equipamentos pré-cadastrados são <b>exemplos genéricos</b>: substitua pelos valores da <b>placa de capacidade</b> (diagrama de carga) de cada máquina. O resultado não substitui a placa do equipamento, o projeto/placa de carga do fabricante do porta-pallet nem a NR-11/NR-12. Veja <a href="#fontes" onclick="rackNav('fontes');return false" style="color:inherit;font-weight:800">Fontes, normas e método</a>.</div></div>
+      <div class="card panel rack-src" id="rackFontes">
         <div class="panel-head"><div><h3>Fontes, normas e método</h3><span>O que vem de norma, o que vem da placa e o que é critério interno</span></div></div>
         <p><b>Resumo honesto:</b> nenhuma norma fornece os números dos equipamentos ou das vigas. Eles têm que vir da <b>placa de capacidade de cada máquina</b> e da <b>placa/projeto do fabricante do porta-pallet</b>. Os equipamentos pré-cadastrados são <b>valores fictícios de exemplo</b>. As normas abaixo sustentam o <b>método</b> de cálculo, não os números.</p>
         <div class="table-wrap"><table class="table">
@@ -413,7 +445,7 @@ function toggleTheme(){setTheme(currentTheme()==='dark'?'light':'dark',true)}
 function clone(v){return JSON.parse(JSON.stringify(v))}
 const esc=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 function toast(msg,type='success'){const el=document.createElement('div');el.className='toast '+type;el.innerHTML=`<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><path d="M8 12l2.5 2.5L16 9"/></svg><span>${esc(msg)}</span>`;document.getElementById('toastStack').appendChild(el);setTimeout(()=>el.remove(),3600)}
-document.querySelector('.nav button[data-page="rack"]').addEventListener('click',()=>document.getElementById('sidebar').classList.remove('open'));
+
 /* ===== Porta-pallet: peso x altura ===== */
 const RACK_KEY='gplog_rack_v1';
 // Exemplos genéricos — devem ser substituídos pelos dados da placa de capacidade de cada máquina.
@@ -482,7 +514,7 @@ function rackRenderResult(){
   const eq=rackState.inputs.equip>=0?rackState.equip[rackState.inputs.equip]:null;const ev=rackEvaluate(eq,rackState.inputs);
   document.getElementById('rackResultSub').textContent=eq?`${eq.name} · elevação máx. ${rackM(rackMaxLift(eq))} · CC placa ${eq.cc} mm`:'Sem equipamento — verificando só a capacidade das vigas do porta-pallet';
   const v=document.getElementById('rackVerdict');
-  if(!(ev.w>0)){v.className='rack-verdict';v.innerHTML='<small>Resultado</small><strong>Informe o peso</strong><span>Digite o peso do pallet para ver o nível máximo. A tabela abaixo já mostra o peso máximo por pallet em cada nível.</span>'}
+  if(!(ev.w>0)){v.className='rack-verdict';v.innerHTML='<small>Resultado</small><strong>Informe o peso</strong><span>Digite o peso do pallet para ver o nível máximo. O peso máximo por pallet de cada nível aparece nas etiquetas do 3D e em Níveis e cálculo.</span>'}
   else if(ev.maxOk===0){v.className='rack-verdict bad';v.innerHTML=`<small>Resultado para ${rackFmt(ev.w)} kg</small><strong>Não armazenar</strong><span>Nenhum nível atende com ${eq?'este equipamento/porta-pallet':'as vigas deste porta-pallet'}.</span>`}
   else{const r=ev.rows[ev.maxOk-1];const all=ev.maxOk===ev.rows.length;v.className='rack-verdict ok';v.innerHTML=`<small>Resultado para ${rackFmt(ev.w)} kg · ${ev.pal} pallet${ev.pal>1?'s':''} por nível</small><strong>Até o nível ${ev.maxOk}</strong><span>Viga a ${rackM(r.h)} · carga no nível ${rackFmt(ev.w*ev.pal)} kg${r.maxPallet!=null?' · máx. '+rackFmt(r.maxPallet)+' kg por pallet neste nível':''}${all?' · todos os níveis liberados':''}${ev.ccF<1?` · capacidade da máquina reduzida em ${Math.round((1-ev.ccF)*100)}% pelo centro de carga`:''}</span>`}
   if(!eq)v.insertAdjacentHTML('beforeend','<div class="rack-flag pend">⚠ Sem equipamento: só a capacidade das vigas foi verificada. Confira se a máquina alcança a altura e levanta esse peso.</div>');
@@ -495,6 +527,7 @@ function rackRenderResult(){
   document.getElementById('rackVisual').innerHTML=ev.rows.slice().reverse().map(r=>`<div class="rack-cell ${r.st}"><div class="pl">${'<i></i>'.repeat(pal)}</div><b>N${r.idx}</b><em>${rackM(r.h)}</em></div>`).join('');
   document.getElementById('rackTable').innerHTML=ev.rows.map(r=>`<tr><td><b>${r.idx}</b></td><td>${rackM(r.h)}</td><td>${eq?rackM(r.lift):'—'}</td><td>${!eq?'<span class="rack-hint">sem equip.</span>':r.cap==null?'fora de alcance':rackFmt(r.cap)+' kg'}</td><td>${r.beamCap>0?rackFmt(r.beamCap)+' kg':'piso'}</td><td><b>${r.maxPallet!=null?rackFmt(r.maxPallet)+' kg':(r.st==='out'?'—':'sem limite informado')}</b></td><td>${isFinite(r.beamLoad)&&r.beamLoad>0?rackFmt(r.beamLoad)+' kg':'—'}</td><td>${r.margin==null?'—':Math.round(r.margin*100)+'%'}</td><td>${rackBadge(r.st,r.label)}</td><td><button type="button" class="rack-mem-btn" onclick="rackOpenMem(${r.idx})">Ver cálculo</button></td></tr>`).join('')||'<tr><td colspan="10">Cadastre os níveis do porta-pallet.</td></tr>';
   rackRenderMemory(eq,ev);
+  {const v2=document.getElementById('rackVerdict2');v2.className=v.className;v2.innerHTML=v.innerHTML}
   document.getElementById('rackCompare').innerHTML=rackState.equip.map((e,k)=>{const x=rackEvaluate(e,rackState.inputs);const nominal=rackSortedTable(e)[0];const r=x.maxOk?x.rows[x.maxOk-1]:null;const lvl=!(x.w>0)?'—':(x.maxOk?`<span class="badge b-done">Nível ${x.maxOk}</span>`:'<span class="badge b-overdue">Não atende</span>');return `<tr${k===rackState.inputs.equip?' style="font-weight:800"':''}><td>${esc(e.name)}</td><td><span class="rack-tag">${esc(e.type)}</span></td><td>${rackM(rackMaxLift(e))}</td><td>${nominal?rackFmt(nominal[1])+' kg @ '+e.cc+' mm':'—'}</td><td>${lvl}</td><td>${r&&x.w>0?rackM(r.h):'—'}</td></tr>`}).join('');
 }
 function rackRenderLevels(){
@@ -558,8 +591,11 @@ function rackRenderMemory(eq,ev){
     return `<details data-idx="${r.idx}" id="rackMem${r.idx}"${isOpen?' open':''}><summary><b>N${r.idx} · ${rackM(r.h)}</b>${rackBadge(r.st,r.label)}${r.idx===ev.maxOk&&hasW?'<span class="rack-tag">nível máximo</span>':''}<span class="sum-r">${sumR}</span></summary><div class="steps">${steps.join('')}</div></details>`;
   }).join('')||'<p>Cadastre os níveis do porta-pallet.</p>';
 }
-function rackOpenMem(i){const d=document.getElementById('rackMem'+i);if(!d)return;d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}
+function rackOpenMem(i){rackNav('niveis');const d=document.getElementById('rackMem'+i);if(!d)return;d.open=true;d.scrollIntoView({behavior:'smooth',block:'start'})}
 function rackMemAll(o){document.querySelectorAll('#rackMemList details').forEach(d=>d.open=o)}
+const RACK_PAGES={'3d':['Porta-pallet · vista 3D','Peso x altura: até qual nível cada equipamento pode armazenar.'],niveis:['Níveis e memória de cálculo','Resultado de cada nível com o passo a passo.'],comparativo:['Comparativo','Nível máximo por equipamento.'],cadastros:['Cadastros','Porta-pallet e equipamentos.'],fontes:['Fontes e normas','Base de cada regra do cálculo.']};
+function rackNav(page,noHash){if(!RACK_PAGES[page])page='3d';document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id==='page-'+page));document.querySelectorAll('.nav button').forEach(x=>x.classList.toggle('active',x.dataset.page===page));document.getElementById('headerTitle').textContent=RACK_PAGES[page][0];document.getElementById('headerSubtitle').textContent=RACK_PAGES[page][1];document.getElementById('sidebar').classList.remove('open');if(!noHash)history.replaceState(null,'','#'+page);if(page==='3d'&&window.rack3dView)window.rack3dView.layout();window.scrollTo(0,0)}
+function rackPanel(show){document.getElementById('rackStage').classList.toggle('panel-hidden',!show);try{localStorage.setItem('gplog_rack_panel',show?'1':'0')}catch(e){}if(window.rack3dView)window.rack3dView.layout()}
 function rackOrigin(e){return e.origem||(/\(exemplo\)/i.test(e.name)?'exemplo':'pendente')}
 function rackDate(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?m[3]+'/'+m[2]+'/'+m[1]:d}
 function rackSortLevels(){rackState.levels.sort((a,b)=>(rackNum(a.h)||0)-(rackNum(b.h)||0))}
@@ -593,6 +629,9 @@ function rackResetEquip(){if(!confirm('Restaurar os equipamentos de exemplo? Os 
 rackLoad();
 
 syncThemeControl();
+try{if(localStorage.getItem('gplog_rack_panel')==='0')document.getElementById('rackStage').classList.add('panel-hidden')}catch(e){}
+rackNav((location.hash||'#3d').slice(1),true);
+window.addEventListener('hashchange',()=>rackNav((location.hash||'#3d').slice(1),true));
 renderRack();
 </script>
 </body>

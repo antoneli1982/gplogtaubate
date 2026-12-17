@@ -334,7 +334,7 @@ function init() {
     if (firstFrame) {
       // distância para caber a altura (vertical) e a largura + etiquetas (horizontal) no quadro
       const vfov = camera.fov * Math.PI / 180;
-      const hfov = 2 * Math.atan(Math.tan(vfov / 2) * camera.aspect);
+      const hfov = 2 * Math.atan(Math.tan(vfov / 2) * Math.max(.3, (viewW - shiftPx * 2) / viewH));
       const fitH = (H * .62) / Math.tan(vfov / 2);
       const fitW = ((total + 3) * .62) / Math.tan(hfov / 2);
       const dist = Math.max(fitH, fitW, 4);
@@ -346,11 +346,22 @@ function init() {
     render();
   }
 
+  // Painel de consulta sobre o 3D: desloca a imagem para o centro da área livre
+  let shiftPx = 0, viewW = 600, viewH = 440;
+  function panelShift() {
+    const stage = document.getElementById('rackStage'), panel = document.getElementById('stagePanel');
+    if (!stage || !panel || stage.classList.contains('panel-hidden') || getComputedStyle(panel).position !== 'absolute') return 0;
+    return (panel.offsetWidth + 14) / 2;
+  }
   function resize() {
-    const w = host.clientWidth || 600, h = host.clientHeight || 440;
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return; // página oculta
+    viewW = w; viewH = h; shiftPx = panelShift();
     renderer.setSize(w, h, false);
     renderer.domElement.style.width = '100%'; renderer.domElement.style.height = '100%';
-    camera.aspect = w / h; camera.updateProjectionMatrix(); render();
+    camera.aspect = w / h;
+    if (shiftPx) camera.setViewOffset(w, h, -shiftPx, 0, w, h); else camera.clearViewOffset();
+    camera.updateProjectionMatrix(); render();
   }
   function render() { renderer.render(scene, camera); }
   new ResizeObserver(resize).observe(host);
@@ -375,7 +386,8 @@ function init() {
   host.appendChild(near);
   window.rack3dView = {
     update: schedule,
-    resetView() { firstFrame = true; if (window.__rackLast) build(window.__rackLast); }
+    resetView() { firstFrame = true; if (window.__rackLast) build(window.__rackLast); },
+    layout() { resize(); if (firstFrame === false && window.__rackLast) { firstFrame = true; build(window.__rackLast); } }
   };
   host.classList.add('ready');
   if (fallback) fallback.classList.add('rack-hidden');
