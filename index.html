@@ -320,7 +320,7 @@ html[data-theme="light"] .topbar{background:rgba(244,247,251,.88)}
             <div class="field"><label>Pallets por nível (vão)</label><input id="rackPallets" type="number" min="1" step="1" value="2"></div>
             <div class="field"><label>Folga de entrada (mm)</label><input id="rackClearance" type="number" min="0" step="10" value="150"></div>
           </div>
-          <div class="field"><label>Centro de carga real (mm)</label><input id="rackLoadCenter" type="number" min="1" step="10" value="600"></div>
+          <div class="field"><label>Centro de carga real (mm)</label><input id="rackLoadCenter" type="number" min="1" step="10" value="560" title="Caixa de 1120 mm de profundidade: 1120 ÷ 2 = 560 mm"></div>
           <div class="rack-hint">Metade da profundidade do pallet (1,20 m → 600 mm; 1,00 m → 500 mm). Se for maior que o centro de carga da placa, a capacidade cai proporcionalmente.</div>
           <div class="stage-links"><button type="button" class="btn" onclick="rackNav('niveis')">Níveis e memória de cálculo</button><button type="button" class="btn" onclick="rackNav('comparativo')">Comparativo</button></div>
         </aside>
@@ -476,7 +476,7 @@ const RACK_OLD_DEFAULT_LEVELS=[{h:0,cap:''},{h:1800,cap:2000},{h:3600,cap:2000},
 const RACK_DEFAULT_LEVELS=[{h:0,cap:''},{h:1800,cap:2000},{h:3600,cap:2000},{h:5400,cap:2000},{h:7200,cap:2000},{h:9000,cap:2000},{h:10800,cap:2000}];
 let rackState=null,rackEditing=-1;
 const RACK_DEFAULT_MODULE=10000; // exemplo: capacidade do módulo (vão) da placa da estrutura
-function rackLoad(){try{const s=JSON.parse(localStorage.getItem(RACK_KEY)||'null');if(s&&Array.isArray(s.equip)&&Array.isArray(s.levels)){if(JSON.stringify(s.levels)===JSON.stringify(RACK_OLD_DEFAULT_LEVELS))s.levels=clone(RACK_DEFAULT_LEVELS);if(!s.module)s.module={cap:RACK_DEFAULT_MODULE};rackState=s;return}}catch(e){}rackState={equip:clone(RACK_DEFAULT_EQUIP),levels:clone(RACK_DEFAULT_LEVELS),module:{cap:RACK_DEFAULT_MODULE},inputs:{equip:0,weight:'',pallets:2,clearance:150,loadCenter:600}}}
+function rackLoad(){try{const s=JSON.parse(localStorage.getItem(RACK_KEY)||'null');if(s&&Array.isArray(s.equip)&&Array.isArray(s.levels)){if(JSON.stringify(s.levels)===JSON.stringify(RACK_OLD_DEFAULT_LEVELS))s.levels=clone(RACK_DEFAULT_LEVELS);if(!s.module)s.module={cap:RACK_DEFAULT_MODULE};rackState=s;return}}catch(e){}rackState={equip:clone(RACK_DEFAULT_EQUIP),levels:clone(RACK_DEFAULT_LEVELS),module:{cap:RACK_DEFAULT_MODULE},inputs:{equip:0,weight:'',pallets:2,clearance:150,loadCenter:560}}}
 function rackSave(){try{localStorage.setItem(RACK_KEY,JSON.stringify(rackState))}catch(e){}}
 const rackNum=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
 const rackFmt=n=>Math.round(n).toLocaleString('pt-BR');
