@@ -359,7 +359,7 @@ html[data-theme="light"] .topbar{background:rgba(244,247,251,.88)}
           <h3>Porta-pallet (níveis)</h3>
           <p>Altura da face superior da viga em relação ao piso e capacidade do par de vigas (placa do fabricante). Nível no piso: altura 0 e capacidade em branco.</p>
           <div class="field" style="max-width:360px"><label>Capacidade do módulo / vão (kg) — placa da estrutura</label><input id="rackModCap" type="number" min="0" step="100" onchange="rackSetModule(this.value)" placeholder="não informada"></div>
-          <div class="rack-hint" style="margin:-4px 0 12px">Soma máxima de todos os níveis sobre longarinas do mesmo vão (o piso não entra). Vem da placa de carga do fabricante; depende do montante e da distância entre longarinas. O valor inicial (10.000 kg) é exemplo.</div>
+          <div class="rack-hint" style="margin:-4px 0 12px">Soma máxima de todos os níveis sobre longarinas do mesmo vão (o piso não entra). Vem da placa de carga do fabricante; depende do montante e da distância entre longarinas. O valor inicial (12.000 kg = 4 níveis × 3.000 kg) vem do rack 4x4 da tese de Branquinho (2021), usado como base de exemplo — não é placa de fabricante.</div>
           <div class="rack-levels" id="rackLevels"></div>
           <div style="display:flex;gap:8px;flex-wrap:wrap">
             <button class="btn" onclick="rackAddLevel()">+ Nível</button>
@@ -408,9 +408,29 @@ html[data-theme="light"] .topbar{background:rgba(244,247,251,.88)}
             <tr><td>Soma dos níveis sobre longarinas do mesmo vão ≤ capacidade do módulo (o piso não entra). Cada longarina ≈ metade do par.</td><td>Princípio de engenharia: a capacidade do módulo vem da placa/projeto do fabricante e depende do montante e da distância entre longarinas (normas de projeto de porta-paletes, não lidas). "Metade do par" vale para carga centrada.</td><td><span class="rack-st mid">princípio – conferir placa</span></td></tr>
             <tr><td>Folga de entrada de 150 mm (elevação = altura da viga + folga).</td><td>Critério operacional interno, editável. Folgas da estrutura: EN 15620 (item 6.4.2) e ABNT NBR 17150-2. O valor exato dessas normas não foi conferido.</td><td><span class="rack-st no">critério interno</span></td></tr>
             <tr><td>"OK – no limite" quando sobra menos de 10% de capacidade.</td><td>Critério interno de alerta. Não vem de norma.</td><td><span class="rack-st no">critério interno</span></td></tr>
-            <tr><td>Equipamentos e vigas pré-cadastrados (capacidades, alturas, 2.000 kg/par).</td><td>Nenhuma: são números de exemplo.</td><td><span class="rack-st no">exemplo – substituir</span></td></tr>
+            <tr><td>Níveis pré-cadastrados: piso + 4 longarinas a 1.200 / 2.400 / 3.600 / 4.800 mm, <b>3.000 kg por par</b>, módulo 12.000 kg, palete de 1.500 kg (2 por nível).</td><td>Rack 4x4 de Branquinho (2021), Fig. 7.36 e item 7.3.2: vão Lb = 2.295 mm, altura das baias 1.200 mm, carga nominal do fabricante R = 30 kN por par de longarinas (2 paletes de 1,5 t). O módulo (4 × 3.000 kg) é o caso analisado na tese, com todos os níveis carregados.</td><td><span class="rack-st no">exemplo da tese – substituir pela placa</span></td></tr>
+            <tr><td>Equipamentos pré-cadastrados (capacidades e alturas).</td><td>Nenhuma: são números de exemplo. A tese não trata de empilhadeiras.</td><td><span class="rack-st no">exemplo – substituir</span></td></tr>
           </tbody>
         </table></div>
+
+        <h4>Dados da base de exemplo — Branquinho (2021)</h4>
+        <p>BRANQUINHO, M. A. <i>Análise de estabilidade e dimensionamento de porta-paletes seletivos com base no método da análise direta</i>. Tese (Doutorado) – EESC-USP, São Carlos, 2021. 372 p. Perfis doados pela NSF Tecnologia em Instalações Comerciais.</p>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Item</th><th>Valor na tese</th><th>Onde</th></tr></thead>
+          <tbody>
+            <tr><td>Configuração analisada</td><td>4 níveis × 4 baias (4x4); também 4x8 e 4x12, direção do corredor</td><td>Item 7.3.1, Fig. 7.36</td></tr>
+            <tr><td>Altura entre níveis (baia)</td><td>1.200 mm (longarinas a 1.200, 2.400, 3.600 e 4.800 mm)</td><td>Fig. 7.36</td></tr>
+            <tr><td>Vão da longarina (Lb)</td><td>2.295 mm — compatível com 2 paletes de 1.500 kg</td><td>Item 7.3.1</td></tr>
+            <tr><td>Carga nominal por par de longarinas</td><td>R = 30 kN (≈ 3.000 kg: 2 paletes de 1,5 t), segundo o fabricante</td><td>Item 7.3.2; item 6.3</td></tr>
+            <tr><td>Capacidade última por par (análise avançada, rack 4x4, base elástica)</td><td>29,64 a 33,13 kN conforme a imperfeição (convencional: 34,70 kN). Pior caso E.M5-máx-4º = 29,64 kN</td><td>Tabela 7.12</td></tr>
+            <tr><td>Capacidade última por par (racks 4x8 e 4x12)</td><td>4x8: 29,55 a 32,75 kN · 4x12: 29,49 a 32,40 kN</td><td>Tabela 7.15</td></tr>
+            <tr><td>Coluna (montante)</td><td>Perfil formado a frio perfurado (rack), 100 mm de largura × 74 mm, espessura 2 mm, passo de furação 50 mm</td><td>Fig. 6.1a</td></tr>
+            <tr><td>Longarina</td><td>Seção tubular composta (2 perfis C soldados), 129,5 × 50 mm, espessura 1,5 mm; conector de 240 mm com 5 dentes e pino de segurança</td><td>Fig. 6.1b</td></tr>
+            <tr><td>Aço – coluna</td><td>fy = 357 MPa / fu = 457 MPa (perfil); aço virgem fy = 325 MPa; E = 199.119 MPa</td><td>Tabelas 6.1 e 6.2</td></tr>
+            <tr><td>Aço – longarina</td><td>fy = 354 MPa / fu = 454 MPa (perfil); aço virgem fy = 326 MPa; E = 207.281 MPa</td><td>Tabelas 6.1 e 6.2</td></tr>
+          </tbody>
+        </table></div>
+        <p><b>Atenção:</b> no pior caso de imperfeição a capacidade última calculada (29,64 kN) ficou ligeiramente abaixo da carga nominal de 30 kN, sem coeficientes de segurança. Os valores da tese servem para um rack específico em laboratório; para operação, vale a placa de carga do fabricante da sua estrutura.</p>
 
         <h4>Normas e referências</h4>
         <ul>
@@ -472,11 +492,18 @@ const RACK_DEFAULT_EQUIP=[
   {name:'Empilhadeira patolada 1,2 t – 5,4 m (exemplo)',origem:'exemplo',type:'Empilhadeira patolada',cc:600,table:[[3000,1200],[4500,1000],[5400,800]]},
   {name:'Trilateral 1,5 t – 12,0 m (exemplo)',origem:'exemplo',type:'Trilateral',cc:600,table:[[8000,1500],[10000,1350],[12000,1100]]}
 ];
-const RACK_OLD_DEFAULT_LEVELS=[{h:0,cap:''},{h:1800,cap:2000},{h:3600,cap:2000},{h:5400,cap:2000},{h:7200,cap:2000},{h:9000,cap:2000}];
-const RACK_DEFAULT_LEVELS=[{h:0,cap:''},{h:1800,cap:2000},{h:3600,cap:2000},{h:5400,cap:2000},{h:7200,cap:2000},{h:9000,cap:2000},{h:10800,cap:2000}];
+// Bases antigas de exemplo: se o usuário ainda estiver com uma delas, troca pela base da tese.
+const RACK_OLD_DEFAULT_LEVELS_LIST=[
+  [{h:0,cap:''},{h:1800,cap:2000},{h:3600,cap:2000},{h:5400,cap:2000},{h:7200,cap:2000},{h:9000,cap:2000}],
+  [{h:0,cap:''},{h:1800,cap:2000},{h:3600,cap:2000},{h:5400,cap:2000},{h:7200,cap:2000},{h:9000,cap:2000},{h:10800,cap:2000}]
+];
+// Base de exemplo: rack 4x4 de Branquinho (2021), Fig. 7.36 — piso + 4 níveis de longarina a cada 1.200 mm,
+// vão Lb = 2.295 mm, 2 paletes de 1.500 kg por nível => 3.000 kg por par de longarinas (30 kN nominal do fabricante).
+const RACK_DEFAULT_LEVELS=[{h:0,cap:''},{h:1200,cap:3000},{h:2400,cap:3000},{h:3600,cap:3000},{h:4800,cap:3000}];
 let rackState=null,rackEditing=-1;
-const RACK_DEFAULT_MODULE=10000; // exemplo: capacidade do módulo (vão) da placa da estrutura
-function rackLoad(){try{const s=JSON.parse(localStorage.getItem(RACK_KEY)||'null');if(s&&Array.isArray(s.equip)&&Array.isArray(s.levels)){if(JSON.stringify(s.levels)===JSON.stringify(RACK_OLD_DEFAULT_LEVELS))s.levels=clone(RACK_DEFAULT_LEVELS);if(!s.module)s.module={cap:RACK_DEFAULT_MODULE};rackState=s;return}}catch(e){}rackState={equip:clone(RACK_DEFAULT_EQUIP),levels:clone(RACK_DEFAULT_LEVELS),module:{cap:RACK_DEFAULT_MODULE},inputs:{equip:0,weight:'',pallets:2,clearance:150,loadCenter:600}}}
+const RACK_DEFAULT_MODULE=12000; // base da tese: 4 níveis × 3.000 kg (caso analisado: todos os níveis carregados). Não é placa do fabricante.
+const RACK_DEFAULT_WEIGHT=1500; // base da tese: palete de 1.500 kg
+function rackLoad(){try{const s=JSON.parse(localStorage.getItem(RACK_KEY)||'null');if(s&&Array.isArray(s.equip)&&Array.isArray(s.levels)){if(RACK_OLD_DEFAULT_LEVELS_LIST.some(o=>JSON.stringify(s.levels)===JSON.stringify(o))){s.levels=clone(RACK_DEFAULT_LEVELS);if(!s.module||s.module.cap===10000)s.module={cap:RACK_DEFAULT_MODULE}}if(!s.module)s.module={cap:RACK_DEFAULT_MODULE};rackState=s;return}}catch(e){}rackState={equip:clone(RACK_DEFAULT_EQUIP),levels:clone(RACK_DEFAULT_LEVELS),module:{cap:RACK_DEFAULT_MODULE},inputs:{equip:2,weight:RACK_DEFAULT_WEIGHT,pallets:2,clearance:150,loadCenter:600}}}
 function rackSave(){try{localStorage.setItem(RACK_KEY,JSON.stringify(rackState))}catch(e){}}
 const rackNum=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
 const rackFmt=n=>Math.round(n).toLocaleString('pt-BR');
@@ -645,9 +672,9 @@ function rackOrigin(e){return e.origem||(/\(exemplo\)/i.test(e.name)?'exemplo':'
 function rackDate(d){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||'');return m?m[3]+'/'+m[2]+'/'+m[1]:d}
 function rackSortLevels(){rackState.levels.sort((a,b)=>(rackNum(a.h)||0)-(rackNum(b.h)||0))}
 function rackSetLevel(i,k,v){rackState.levels[i][k]=v===''?'':rackNum(v);rackSortLevels();rackSave();rackRenderLevels();rackRenderResult()}
-function rackAddLevel(){const last=rackState.levels[rackState.levels.length-1];rackState.levels.push({h:last?(rackNum(last.h)||0)+1500:0,cap:last&&last.cap!==''?last.cap:2000});rackSave();rackRenderLevels();rackRenderResult()}
+function rackAddLevel(){const last=rackState.levels[rackState.levels.length-1];rackState.levels.push({h:last?(rackNum(last.h)||0)+1200:0,cap:last&&last.cap!==''?last.cap:3000});rackSave();rackRenderLevels();rackRenderResult()}
 function rackRemoveLevel(i){rackState.levels.splice(i,1);rackSave();rackRenderLevels();rackRenderResult()}
-function rackGenerateLevels(){const n=parseInt(prompt('Quantidade de níveis (contando o piso):','7'));if(!(n>0&&n<=20))return;const step=rackNum(prompt('Distância entre vigas (mm):','1800'));if(!(step>0))return;const cap=rackNum(prompt('Capacidade do par de vigas (kg):','2000'));rackState.levels=Array.from({length:n},(_,i)=>({h:i*step,cap:i===0?'':(cap>0?cap:'')}));rackSave();rackRenderLevels();rackRenderResult()}
+function rackGenerateLevels(){const n=parseInt(prompt('Quantidade de níveis (contando o piso):','5'));if(!(n>0&&n<=20))return;const step=rackNum(prompt('Distância entre vigas (mm):','1200'));if(!(step>0))return;const cap=rackNum(prompt('Capacidade do par de vigas (kg):','3000'));rackState.levels=Array.from({length:n},(_,i)=>({h:i*step,cap:i===0?'':(cap>0?cap:'')}));rackSave();rackRenderLevels();rackRenderResult()}
 function rackRenderEquipList(){
   document.getElementById('rackEqList').innerHTML=rackState.equip.map((e,k)=>{const t=rackSortedTable(e);const o=rackOrigin(e);const tag=o==='conferido'?'<span class="rack-st ok">conferido</span>':o==='pendente'?'<span class="rack-st mid">não conferido</span>':'<span class="rack-st no">exemplo</span>';return `<div class="rack-eq-item"><div><strong>${esc(e.name)} ${tag}</strong><span>${e.ident?esc(e.ident)+' · ':''}${esc(e.type)} · CC ${e.cc} mm · ${t.map(r=>rackFmt(r[1])+' kg até '+rackM(r[0])).join(' · ')||'sem tabela'}</span></div><div class="acts"><button class="btn" onclick="rackEditEquip(${k})">Editar</button><button class="btn danger" onclick="rackDeleteEquip(${k})">Excluir</button></div></div>`}).join('')||'<p>Nenhum equipamento cadastrado.</p>';
 }
